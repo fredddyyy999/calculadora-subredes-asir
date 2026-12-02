@@ -6,7 +6,7 @@
    (v1 → v2…). Así el navegador detecta el cambio, descarga la nueva
    versión y la app muestra "Nueva versión disponible → Recargar".
    ===================================================================== */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'subredes-asir-' + VERSION;
 
 const ARCHIVOS = [
@@ -22,9 +22,15 @@ const ARCHIVOS = [
   './icons/icono-maskable-512.png'
 ];
 
-// Instalación: descargar y guardar todos los archivos
+// Instalación: descargar y guardar todos los archivos.
+// { cache: 'reload' } obliga a pedirlos al servidor: sin esto el navegador podría
+// reutilizar copias viejas (GitHub Pages deja guardar cada archivo 10 minutos).
 self.addEventListener('install', (evento) => {
-  evento.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ARCHIVOS)));
+  evento.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      cache.addAll(ARCHIVOS.map((url) => new Request(url, { cache: 'reload' })))
+    )
+  );
   // No llamamos a skipWaiting() aquí: esperamos a que el usuario pulse "Recargar".
 });
 
