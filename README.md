@@ -2,6 +2,8 @@
 
 Aplicación web (PWA) para practicar subnetting IPv4 del módulo **Planificación y Administración de Redes**, Tema 9 (Nivel de red y direccionamiento).
 
+**Úsala aquí:** <https://fredddyyy999.github.io/calculadora-subredes-asir/>
+
 Escribes una IP con su prefijo (`192.168.12.144/27`) y la app:
 
 - calcula la clase, los bits de red / subred / host, la máscara, la subred, la puerta de enlace, el rango útil, la difusión y la tabla de subredes;
