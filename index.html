@@ -5,7 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Calculadora de Subredes ASIR</title>
   <meta name="description" content="Calculadora de subredes IPv4 con explicación paso a paso (ASIR · Planificación y Administración de Redes · Tema 9).">
-  <meta name="theme-color" content="#1e40af">
+  <meta name="theme-color" content="#1e40af" id="meta-color">
+  <script>
+    // Aplica el tema (claro u oscuro) ANTES de pintar la página, para que no haya
+    // un destello blanco al abrirla en modo oscuro. La lógica completa está en app.js.
+    (function () {
+      var pref = 'auto';
+      try { pref = JSON.parse(localStorage.getItem('subredes-asir:tema')) || 'auto'; } catch (e) { /* sin acceso */ }
+      var oscuro = pref === 'oscuro' || (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
+      if (oscuro) document.getElementById('meta-color').setAttribute('content', '#000000');
+    })();
+  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icono-192.png">
@@ -21,7 +32,10 @@
         <p>ASIR · Planificación y Administración de Redes · Tema 9</p>
       </div>
     </div>
-    <button id="btn-instalar" class="btn btn-secundario" hidden>⬇ Instalar app</button>
+    <div class="cabecera-acciones">
+      <button id="btn-instalar" class="btn btn-secundario" hidden>⬇ Instalar app</button>
+      <button id="btn-tema" class="btn-tema" type="button" aria-label="Tema: automático" title="Tema: automático">🌓</button>
+    </div>
   </header>
 
   <!-- Aviso de nueva versión (lo muestra app.js) -->

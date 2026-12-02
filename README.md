@@ -10,6 +10,7 @@ Escribes una IP con su prefijo (`192.168.12.144/27`) y la app:
 - lo explica **paso a paso** con el método de clase (clase → reparto de bits → máscara → AND → difusión → recuento → salto);
 - guarda un **historial** que se puede exportar a Markdown (para los apuntes) o JSON;
 - tiene **modo examen**: oculta la solución hasta pulsar «Ver solución»;
+- tiene **modo oscuro para pantallas OLED** (fondo negro puro). El botón de la cabecera cambia entre 🌓 automático (según el sistema), ☀️ claro y 🌙 oscuro;
 - funciona **sin conexión** y se puede instalar en el móvil o en el PC.
 
 Sin librerías externas: HTML, CSS y JavaScript.

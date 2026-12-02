@@ -481,6 +481,7 @@
     });
 
     pintarHistorial();
+    iniciarTema();
     iniciarPWA();
   }
 
@@ -491,6 +492,52 @@
     ta.select();
     try { document.execCommand('copy'); toast('Resultados copiados'); } catch (e) { toast('No se ha podido copiar'); }
     ta.remove();
+  }
+
+  /* -------------------------------------------------------------------
+     Tema claro / oscuro (OLED)
+     -------------------------------------------------------------------
+     Preferencia guardada: 'auto' (sigue al sistema), 'claro' u 'oscuro'.
+     El botón de la cabecera va rotando entre las tres.
+  */
+  var CLAVE_TEMA = 'subredes-asir:tema';
+  var TEMAS = {
+    auto:   { icono: '🌓', nombre: 'automático (según el sistema)', siguiente: 'claro' },
+    claro:  { icono: '☀️', nombre: 'claro', siguiente: 'oscuro' },
+    oscuro: { icono: '🌙', nombre: 'oscuro (OLED)', siguiente: 'auto' }
+  };
+  var consultaOscuro = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function leerTema() {
+    var t = leerLS(CLAVE_TEMA, 'auto');
+    return TEMAS[t] ? t : 'auto';
+  }
+
+  function aplicarTema() {
+    var pref = leerTema();
+    var oscuro = pref === 'oscuro' || (pref === 'auto' && consultaOscuro && consultaOscuro.matches);
+    document.documentElement.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
+    $('#meta-color').setAttribute('content', oscuro ? '#000000' : '#1e40af');
+    var b = $('#btn-tema');
+    b.textContent = TEMAS[pref].icono;
+    b.title = 'Tema: ' + TEMAS[pref].nombre + '. Pulsa para cambiar.';
+    b.setAttribute('aria-label', b.title);
+  }
+
+  function iniciarTema() {
+    aplicarTema();
+    $('#btn-tema').addEventListener('click', function () {
+      var nuevo = TEMAS[leerTema()].siguiente;
+      guardarLS(CLAVE_TEMA, nuevo);
+      aplicarTema();
+      toast('Tema ' + TEMAS[nuevo].nombre);
+    });
+    // Si está en automático y el sistema cambia de claro a oscuro (o al revés)
+    if (consultaOscuro) {
+      var alCambiar = function () { if (leerTema() === 'auto') aplicarTema(); };
+      if (consultaOscuro.addEventListener) consultaOscuro.addEventListener('change', alCambiar);
+      else if (consultaOscuro.addListener) consultaOscuro.addListener(alCambiar);
+    }
   }
 
   /* -------------------------------------------------------------------
