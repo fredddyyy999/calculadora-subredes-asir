@@ -200,7 +200,7 @@
     var clase = calcularClase(o[0]);
     var tipo = calcularTipoDireccion(o);
     var mascara = calcularMascara(n);
-    var wildcard = (~mascara) >>> 0;
+    var notMascara = (~mascara) >>> 0;   // NOT máscara: bits de host a 1
     var sb = calcularSubred(ip, mascara);
     var bitsHost = 32 - n;
 
@@ -212,7 +212,7 @@
       clase: clase,
       tipo: tipo,
       mascara: mascara,
-      wildcard: wildcard,
+      notMascara: notMascara,
       subred: sb.subred,
       broadcast: sb.broadcast,
       bitsHost: bitsHost,
@@ -451,7 +451,6 @@
         ? SERIE_MASCARA.indexOf(mo.filter(function (x) { return x !== 255 && x !== 0; })[0]) : -1
     });
     b3.push({ t: 'p', s: 'Máscara: **' + enteroAIp(r.mascara) + '** → en notación CIDR: **/' + r.prefijo + '**.' });
-    b3.push({ t: 'p', s: 'La **wildcard** es la máscara al revés (NOT: los 1 pasan a 0 y los 0 a 1): **' + enteroAIp(r.wildcard) + '**.' });
     b3.push({ t: 'truco', s: 'Memoriza la serie 128, 192, 224, 240, 248, 252, 254, 255: es lo que vale un octeto con 1, 2, 3… 8 unos seguidos.' });
     pasos.push({ titulo: 'Construir la máscara', bloques: b3 });
 
@@ -488,7 +487,7 @@
     b5.push({ t: 'p', s: 'Ponemos a **1 todos los bits de host** (los últimos ' + r.bitsHost + '). Se hace con NOT máscara y OR:' });
     b5.push({ t: 'bin', zonas: zonas, filas: [
       fila32(r.bitsSubred > 0 ? 'Subred' : 'Red', r.subred),
-      fila32('NOT másc.', r.wildcard, 'OR'),
+      fila32('NOT másc.', r.notMascara, 'OR'),
       fila32('Difusión', r.broadcast, '', '→ ' + enteroAIp(r.broadcast))
     ] });
     b5.push({ t: 'p', s: 'Dirección de difusión (broadcast): **' + enteroAIp(r.broadcast) + '**.' });
@@ -590,7 +589,6 @@
     L.push('Máscara binaria: ' + enteroABinario(r.mascara));
     L.push('Bits de red: ' + r.bitsRedVisual + ' · subred: ' + r.bitsSubred + ' · host: ' + r.bitsHost);
     L.push('Máscara por defecto: ' + r.clase.mascaraDefecto);
-    L.push('Wildcard: ' + enteroAIp(r.wildcard));
     L.push('Nº de subredes: ' + formatearNumero(r.numSubredes) + ' · hosts por subred: ' + formatearNumero(r.hostsPorSubred));
     L.push((r.bitsSubred > 0 ? 'Subred #' + r.indiceSubred : 'Red') + ': ' + enteroAIp(r.subred));
     if (r.gateway !== null) {

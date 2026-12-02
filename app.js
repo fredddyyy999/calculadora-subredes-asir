@@ -170,13 +170,13 @@
       'Primer octeto ' + r.octetos[0] + ' → empieza por ' + c.bitsIniciales);
     h += dato('Máscara', ip(r.mascara), 'CIDR /' + r.prefijo);
     h += dato('Máscara por defecto', c.mascaraDefecto, 'Clase ' + c.letra + ' (/' + c.bitsRed + ')');
-    h += dato('Máscara en binario', '<span class="mono">' + pintarBits(S.enteroABinario(r.mascara), 0, zonas) + '</span>', '', 'ancho');
-    h += dato('Bits', '<span class="c-red">' + r.bitsRedVisual + ' red</span> · <span class="c-sub">' + r.bitsSubred +
-      ' subred</span> · <span class="c-host">' + r.bitsHost + ' host</span>' + htmlBarra(r), '', 'ancho');
-    h += dato('Wildcard', ip(r.wildcard), 'NOT máscara');
     h += dato('Nº de subredes', S.formatearNumero(r.numSubredes), r.esSuperred ? 'Superred: 1 sola red' : '2' + S.superindice(r.bitsSubred));
     h += dato('Hosts por subred', S.formatearNumero(r.hostsPorSubred), '2' + S.superindice(r.bitsHost) + ' − 2');
-    h += dato('Tipo de la IP', escaparHtml(r.tipoIP.texto), escaparHtml(r.tipo.detalle), 'ancho destacado');
+    h += dato('Tipo de la IP', escaparHtml(r.tipoIP.texto), escaparHtml(r.tipo.detalle), 'destacado');
+    h += dato('Máscara en binario', '<span class="mono">' + pintarBits(S.enteroABinario(r.mascara), 0, zonas) + '</span>', '', 'ancho');
+    // "Bits" va el último: justo debajo viene la tarjeta de la tabla de subredes
+    h += dato('Bits', '<span class="c-red">' + r.bitsRedVisual + ' red</span> · <span class="c-sub">' + r.bitsSubred +
+      ' subred</span> · <span class="c-host">' + r.bitsHost + ' host</span>' + htmlBarra(r), '', 'ancho');
     h += '</dl>';
     $('#resumen').innerHTML = h;
     $('#avisos').innerHTML = r.avisos.map(function (a) { return '<div class="aviso">⚠️ ' + escaparHtml(a) + '</div>'; }).join('');
@@ -203,7 +203,7 @@
     var h = '<p class="ayuda">Dirección de ' + nombre.toLowerCase() + ' = IP AND máscara</p>';
     h += htmlBin({ zonas: zonas, filas: [f('IP', r.ip), f('Máscara', r.mascara, 'AND'), f(nombre, r.subred, '', '→ ' + ip(r.subred))] });
     h += '<p class="ayuda">Difusión = ' + nombre.toLowerCase() + ' OR (NOT máscara): bits de host a 1</p>';
-    h += htmlBin({ zonas: zonas, filas: [f(nombre, r.subred), f('NOT másc.', r.wildcard, 'OR'), f('Difusión', r.broadcast, '', '→ ' + ip(r.broadcast))] });
+    h += htmlBin({ zonas: zonas, filas: [f(nombre, r.subred), f('NOT másc.', r.notMascara, 'OR'), f('Difusión', r.broadcast, '', '→ ' + ip(r.broadcast))] });
     h += '<div class="leyenda"><span class="red"><i></i>Red</span><span class="subred"><i></i>Subred</span><span class="host"><i></i>Host</span></div>';
     $('#binario').innerHTML = h;
   }
