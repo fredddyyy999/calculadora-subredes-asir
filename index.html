@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Calculadora de Subredes ASIR</title>
+  <meta name="description" content="Calculadora de subredes IPv4 con explicación paso a paso (ASIR · Planificación y Administración de Redes · Tema 9).">
+  <meta name="theme-color" content="#1e40af">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icono-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ============ Cabecera ============ -->
+  <header class="cabecera">
+    <div class="cabecera-titulo">
+      <img src="icons/icono.svg" alt="" width="40" height="40">
+      <div>
+        <h1>Calculadora de Subredes</h1>
+        <p>ASIR · Planificación y Administración de Redes · Tema 9</p>
+      </div>
+    </div>
+    <button id="btn-instalar" class="btn btn-secundario" hidden>⬇ Instalar app</button>
+  </header>
+
+  <!-- Aviso de nueva versión (lo muestra app.js) -->
+  <div id="aviso-actualizacion" class="aviso-actualizacion" hidden>
+    <span>Nueva versión disponible</span>
+    <button id="btn-recargar" class="btn">Recargar</button>
+  </div>
+
+  <div class="layout">
+    <!-- ============ Vista principal: calcular ============ -->
+    <main id="vista-calcular" class="vista">
+      <form id="formulario" class="tarjeta formulario" novalidate>
+        <label for="entrada" class="etiqueta">Dirección IP con prefijo</label>
+        <div class="fila-entrada">
+          <input id="entrada" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
+                 spellcheck="false" placeholder="192.168.12.144/27" aria-describedby="error">
+          <button type="submit" class="btn">Calcular</button>
+        </div>
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <div class="opciones">
+          <label class="interruptor">
+            <input type="checkbox" id="modo-examen">
+            <span>Modo examen</span>
+          </label>
+          <span class="ayuda">Oculta la solución hasta que pulses «Ver solución».</span>
+        </div>
+
+        <details class="ejemplos">
+          <summary>Ejemplos de los ejercicios resueltos</summary>
+          <div id="lista-ejemplos" class="chips"></div>
+        </details>
+      </form>
+
+      <!-- Modo examen: solución oculta -->
+      <section id="examen" class="tarjeta examen" hidden>
+        <h2>✍️ Resuélvelo en papel</h2>
+        <p>Calcula para <strong id="examen-ip"></strong>: clase, bits de red/subred/host, máscara, dirección de subred, puerta de enlace, difusión, nº de subredes y hosts.</p>
+        <button id="btn-ver-solucion" class="btn">Ver solución</button>
+      </section>
+
+      <div id="resultados" hidden>
+        <!-- Tarjeta resumen -->
+        <section class="tarjeta" aria-labelledby="t-resumen">
+          <div class="tarjeta-cabecera">
+            <h2 id="t-resumen">Resumen</h2>
+            <button id="btn-copiar" class="btn btn-pequeno btn-secundario">📋 Copiar resultados</button>
+          </div>
+          <div id="avisos"></div>
+          <div id="resumen"></div>
+        </section>
+
+        <!-- Subred de la IP -->
+        <section class="tarjeta" id="tarjeta-subred" aria-labelledby="t-subred">
+          <h2 id="t-subred">Subred a la que pertenece la IP</h2>
+          <div id="subred-ip"></div>
+        </section>
+
+        <!-- Desarrollo en binario -->
+        <section class="tarjeta" id="tarjeta-binario" aria-labelledby="t-binario">
+          <h2 id="t-binario">Desarrollo en binario</h2>
+          <div id="binario"></div>
+        </section>
+
+        <!-- Explicación paso a paso -->
+        <section class="tarjeta" aria-labelledby="t-explicacion">
+          <div class="tarjeta-cabecera">
+            <h2 id="t-explicacion">¿Cómo se ha calculado?</h2>
+            <button id="btn-desplegar" class="btn btn-pequeno btn-secundario">Abrir todos</button>
+          </div>
+          <div id="explicacion"></div>
+        </section>
+
+        <!-- Tabla de subredes -->
+        <section class="tarjeta" id="tarjeta-tabla" aria-labelledby="t-tabla">
+          <h2 id="t-tabla">Tabla de subredes</h2>
+          <div id="tabla"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- ============ Historial ============ -->
+    <aside id="vista-historial" class="vista historial" aria-labelledby="t-historial">
+      <div class="tarjeta">
+        <h2 id="t-historial">Historial</h2>
+        <input id="buscar" type="search" placeholder="Buscar por IP…" aria-label="Buscar en el historial">
+        <ul id="lista-historial" class="lista-historial"></ul>
+        <p id="historial-vacio" class="ayuda">Aún no hay cálculos. Cada cálculo se guarda aquí automáticamente.</p>
+        <div class="acciones-historial">
+          <button id="btn-exportar-md" class="btn btn-pequeno btn-secundario">Exportar apuntes (.md)</button>
+          <button id="btn-exportar-json" class="btn btn-pequeno btn-secundario">Exportar JSON</button>
+          <button id="btn-borrar-todo" class="btn btn-pequeno btn-peligro">Borrar todo</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ============ Pie: fórmulas ============ -->
+  <footer class="pie">
+    <h2>Fórmulas usadas</h2>
+    <ul>
+      <li><b class="c-red">Bits de red</b> = los de la clase (A = 8, B = 16, C = 24)</li>
+      <li><b class="c-sub">Bits de subred</b> = prefijo − bits de red</li>
+      <li><b class="c-host">Bits de host</b> = 32 − prefijo</li>
+      <li>Subred = IP <b>AND</b> máscara</li>
+      <li>Difusión = subred <b>OR</b> (NOT máscara)</li>
+      <li>Nº subredes = 2<sup>bits subred</sup> · Hosts = 2<sup>bits host</sup> − 2</li>
+      <li>Puerta de enlace = subred + 1 · Rango = subred + 1 → difusión − 1</li>
+      <li>Salto = 256 − octeto interesante de la máscara</li>
+    </ul>
+    <p class="ayuda">Funciona sin conexión una vez instalada. Para instalarla, la página debe abrirse por HTTPS (por ejemplo, GitHub Pages) o desde localhost.</p>
+  </footer>
+
+  <!-- ============ Navegación móvil ============ -->
+  <nav class="nav-movil" aria-label="Secciones">
+    <button data-vista="calcular" class="activo">🧮<span>Calcular</span></button>
+    <button data-vista="historial">🕘<span>Historial</span></button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="calculo.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
