@@ -176,7 +176,10 @@
     h += dato('Máscara en binario', '<span class="mono">' + pintarBits(S.enteroABinario(r.mascara), 0, zonas) + '</span>', '', 'ancho');
     // "Bits" va el último: justo debajo viene la tarjeta de la tabla de subredes
     h += dato('Bits', '<span class="c-red">' + r.bitsRedVisual + ' red</span> · <span class="c-sub">' + r.bitsSubred +
-      ' subred</span> · <span class="c-host">' + r.bitsHost + ' host</span>' + htmlBarra(r), '', 'ancho');
+      ' subred</span> · <span class="c-host">' + r.bitsHost + ' host</span>' + htmlBarra(r),
+      // Como en la ficha de rangos IP: solo red y host → bits de red = prefijo
+      'Parte de red (prefijo): <strong>' + r.prefijo + '</strong> · host: <strong>' + r.bitsHost + '</strong>' +
+      (r.bitsSubred > 0 ? ' (' + r.bitsRedVisual + ' red + ' + r.bitsSubred + ' subred = ' + r.prefijo + ')' : ''), 'ancho');
     h += '</dl>';
     $('#resumen').innerHTML = h;
     $('#avisos').innerHTML = r.avisos.map(function (a) { return '<div class="aviso">⚠️ ' + escaparHtml(a) + '</div>'; }).join('');
@@ -191,9 +194,22 @@
     h += dato('Primera IP útil', r.primera !== null ? ip(r.primera) : '—');
     h += dato('Última IP útil', r.ultima !== null ? ip(r.ultima) : '—');
     h += dato('Difusión (broadcast)', ip(r.broadcast), '', 'destacado');
+    h += dato('Siguiente dirección de red', ip(r.siguienteRed),
+      'Difusión + 1' + (r.siguienteFueraDeClase ? ' · ya es otra red de clase ' + r.clase.letra : ''));
+    h += dato('Nº equipos disponibles', S.formatearNumero(r.hostsPorSubred), '2' + S.superindice(r.bitsHost) + ' − 2');
     h += dato('La IP introducida es…', escaparHtml(r.tipoIP.texto), '', 'ancho destacado');
     h += '</dl>';
     $('#subred-ip').innerHTML = h;
+  }
+
+  /** Fila con las mismas columnas y en el mismo orden que la ficha de rangos IP. */
+  function pintarFicha(r) {
+    var fila = S.filaFicha(r);
+    var h = '<div class="tabla-scroll"><table class="datos-tabla ficha"><tbody>' +
+      fila.map(function (c) {
+        return '<tr><th scope="row">' + escaparHtml(c[0]) + '</th><td>' + escaparHtml(c[1]) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    $('#ficha').innerHTML = h;
   }
 
   function pintarBinario(r) {
@@ -284,6 +300,7 @@
     $('#entrada').value = r.entrada;
 
     pintarResumen(r);
+    pintarFicha(r);
     pintarSubredIP(r);
     pintarBinario(r);
     pintarExplicacion(r, pasos);
@@ -445,6 +462,16 @@
       var texto = S.textoResumen(ultimoResultado);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(texto).then(function () { toast('Resultados copiados'); }, function () { copiarAntiguo(texto); });
+      } else copiarAntiguo(texto);
+    });
+
+    // Copiar la fila de la ficha separada por tabuladores: al pegarla en una
+    // fila de una tabla de Word o Excel, cada valor cae en su columna.
+    $('#btn-copiar-ficha').addEventListener('click', function () {
+      if (!ultimoResultado) return;
+      var texto = S.filaFicha(ultimoResultado).map(function (c) { return c[1]; }).join('\t');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(function () { toast('Fila copiada'); }, function () { copiarAntiguo(texto); });
       } else copiarAntiguo(texto);
     });
 

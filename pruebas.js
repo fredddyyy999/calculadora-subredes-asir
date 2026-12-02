@@ -63,6 +63,25 @@ const r19 = S.calcularDireccionamiento('131.107.0.0/19').r;
 const bcs = S.generarTablaSubredes(r19).filas.map(f => ip(f.broadcast));
 comprobar('131.107.0.0/19', 'difusión #0,#1,#2,#7', [bcs[0], bcs[1], bcs[2], bcs[7]].join(','), '131.107.31.255,131.107.63.255,131.107.95.255,131.107.255.255');
 
+// Ficha "Rango IP" (5Rango_IP.pdf): bits de red = prefijo, siguiente red = difusión + 1
+// Columnas: IP | bits red | bits host | máscara | red | broadcast | 1ª | última | siguiente | equipos
+const ficha = [
+  ['192.168.1.50/29',   '192.168.1.50/29|29|3|255.255.255.248|192.168.1.48|192.168.1.55|192.168.1.49|192.168.1.54|192.168.1.56|6'],
+  ['10.20.35.49/12',    '10.20.35.49/12|12|20|255.240.0.0|10.16.0.0|10.31.255.255|10.16.0.1|10.31.255.254|10.32.0.0|1.048.574'],
+  ['19.54.254.2/9',     '19.54.254.2/9|9|23|255.128.0.0|19.0.0.0|19.127.255.255|19.0.0.1|19.127.255.254|19.128.0.0|8.388.606'],
+  ['190.33.199.133/18', '190.33.199.133/18|18|14|255.255.192.0|190.33.192.0|190.33.255.255|190.33.192.1|190.33.255.254|190.34.0.0|16.382'],
+  ['9.16.20.255/15',    '9.16.20.255/15|15|17|255.254.0.0|9.16.0.0|9.17.255.255|9.16.0.1|9.17.255.254|9.18.0.0|131.070']
+];
+for (const [e, esperado] of ficha) {
+  const r = S.calcularDireccionamiento(e).r;
+  const obtenido = S.filaFicha(r).map(c => c[1]).join('|');
+  comprobar(e, 'fila ficha', obtenido, esperado);
+  if (obtenido === esperado) console.log('  ✓ ficha ' + e);
+}
+comprobar('192.168.1.50/29', 'siguiente dentro de la clase', S.calcularDireccionamiento('192.168.1.50/29').r.siguienteFueraDeClase, false);
+comprobar('192.168.1.250/29', 'siguiente fuera de la clase', S.calcularDireccionamiento('192.168.1.250/29').r.siguienteFueraDeClase, true);
+comprobar('192.168.1.250/29', 'siguiente red', ip(S.calcularDireccionamiento('192.168.1.250/29').r.siguienteRed), '192.168.2.0');
+
 // Casos especiales
 const esp = [
   ['192.168.0.0/22', r => r.esSuperred && r.bitsSubred === 0 && ip(r.broadcast) === '192.168.3.255' && r.hostsPorSubred === 1022],

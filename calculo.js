@@ -271,8 +271,34 @@
       r.salto = { octeto: idx, valorMascara: valor, salto: 256 - valor };
     }
 
+    // Siguiente dirección de red = difusión + 1 (la primera dirección del bloque siguiente)
+    r.siguienteRed = (sb.broadcast + 1) >>> 0;
+    // ¿Se sale de la red de la clase? (p. ej. 192.168.1.248/29 → 192.168.2.0)
+    r.siguienteFueraDeClase = r.esSuperred || sb.broadcast === r.broadcastClase;
+
     r.tipoIP = calcularTipoIP(r);
     return { ok: true, r: r };
+  }
+
+  /**
+   * Fila con las columnas de la ficha "Rango IP" del Tema 9, en el mismo orden.
+   * En esa ficha solo hay "bits de red" y "bits de host": bits de red = prefijo.
+   * Devuelve [[columna, valor], …].
+   */
+  function filaFicha(r) {
+    var util = r.bitsHost >= 2;
+    return [
+      ['IP', r.entrada],
+      ['Bits de red', String(r.prefijo)],
+      ['Bits de host', String(r.bitsHost)],
+      ['Máscara', enteroAIp(r.mascara)],
+      ['Dir. red', enteroAIp(r.subred)],
+      ['Dir. broadcast', enteroAIp(r.broadcast)],
+      ['1ª IP válida', util ? enteroAIp(r.primera) : '—'],
+      ['Última IP válida', util ? enteroAIp(r.ultima) : '—'],
+      ['Siguiente dirección red', enteroAIp(r.siguienteRed)],
+      ['Nº equipos disponibles', formatearNumero(r.hostsPorSubred)]
+    ];
   }
 
   /**
@@ -426,6 +452,9 @@
         'Bits de host = 32 − prefijo = 32 − ' + r.prefijo + ' = **' + r.bitsHost + '**'
       ] });
       b2.push({ t: 'p', s: 'Comprobación: ' + c.bitsRed + ' + ' + r.bitsSubred + ' + ' + r.bitsHost + ' = 32 ✔' });
+      if (r.bitsSubred > 0) {
+        b2.push({ t: 'p', s: 'Ojo: si una tabla solo pide **bits de red** y **bits de host** (como la ficha de rangos IP), bits de red = prefijo = ' + c.bitsRed + ' + ' + r.bitsSubred + ' = **' + r.prefijo + '** y bits de host = **' + r.bitsHost + '**.' });
+      }
       if (r.bitsSubred === 0) {
         b2.push({ t: 'p', s: 'El prefijo coincide con los bits de la clase: **no se ha tomado ningún bit para subredes**, así que hay una sola red.' });
       } else {
@@ -511,7 +540,10 @@
     } else {
       b6.push({ t: 'p', s: 'Con /' + r.prefijo + ' solo hay ' + r.totalDirecciones + ' dirección' + (r.totalDirecciones > 1 ? 'es' : '') + ': no quedan IPs útiles en el cálculo clásico, así que no hay puerta de enlace ni rango.' });
     }
-    pasos.push({ titulo: 'Puerta de enlace y rango útil', bloques: b6 });
+    b6.push({ t: 'p', s: 'Siguiente dirección de red = difusión + 1 = ' + enteroAIp(r.broadcast) + ' + 1 = **' + enteroAIp(r.siguienteRed) + '**' +
+      (r.siguienteFueraDeClase ? ' (ya es otra red de clase, fuera de ' + enteroAIp(r.redClase) + '/' + c.bitsRed + ').' : '.') });
+    b6.push({ t: 'p', s: 'Nº de equipos disponibles = **' + formatearNumero(r.hostsPorSubred) + '** (se cuenta en el paso siguiente).' });
+    pasos.push({ titulo: 'Puerta de enlace, rango útil y siguiente red', bloques: b6 });
 
     // ---------- Paso 7: contar subredes y hosts ----------
     var b7 = [];
@@ -596,6 +628,7 @@
       L.push('Rango útil: ' + enteroAIp(r.primera) + ' – ' + enteroAIp(r.ultima));
     }
     L.push('Difusión: ' + enteroAIp(r.broadcast));
+    L.push('Siguiente dirección de red: ' + enteroAIp(r.siguienteRed));
     L.push('Tipo de la IP: ' + r.tipoIP.texto);
     return L.join('\n');
   }
@@ -653,6 +686,7 @@
     generarTablaSubredes: generarTablaSubredes,
     generarExplicacion: generarExplicacion,
     textoResumen: textoResumen,
+    filaFicha: filaFicha,
     explicacionAMarkdown: explicacionAMarkdown
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

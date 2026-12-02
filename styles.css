@@ -394,6 +394,10 @@ table.datos-tabla { border-collapse: collapse; width: 100%; font-size: .88rem; }
 .datos-tabla tr.marcada td:first-child { box-shadow: inset 4px 0 0 var(--c-sub); }
 .datos-tabla tr.hueco td { text-align: center; color: var(--texto-suave); font-family: inherit; font-style: italic; background: var(--hueco); }
 .tabla-alta { max-height: 520px; overflow-y: auto; }
+/* Fila para la ficha: columna (izquierda) y valor (derecha) */
+.datos-tabla.ficha th { position: static; width: 45%; text-transform: none; letter-spacing: 0; font-size: .85rem; white-space: normal; }
+.datos-tabla.ficha td { font-weight: 700; }
+#tarjeta-ficha .ayuda { margin-bottom: 4px; }
 
 /* ---------- Historial ---------- */
 .historial input[type="search"] {
