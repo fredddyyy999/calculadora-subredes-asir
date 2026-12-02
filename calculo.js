@@ -122,15 +122,15 @@
      3. Clase, tipo de dirección y máscara
      ------------------------------------------------------------------- */
 
+  // La calculadora solo trabaja con las clases A, B y C.
+  // Las clases D (224–239, multicast) y E (240–255, experimental) se rechazan al validar.
   var CLASES = [
-    { letra: 'A', desde: 0, hasta: 127, rango: '1 – 126', bitsIniciales: '0', bitsRed: 8, mascaraDefecto: '255.0.0.0', subneteable: true, uso: 'redes muy grandes' },
-    { letra: 'B', desde: 128, hasta: 191, rango: '128 – 191', bitsIniciales: '10', bitsRed: 16, mascaraDefecto: '255.255.0.0', subneteable: true, uso: 'redes medianas' },
-    { letra: 'C', desde: 192, hasta: 223, rango: '192 – 223', bitsIniciales: '110', bitsRed: 24, mascaraDefecto: '255.255.255.0', subneteable: true, uso: 'redes pequeñas' },
-    { letra: 'D', desde: 224, hasta: 239, rango: '224 – 239', bitsIniciales: '1110', bitsRed: null, mascaraDefecto: null, subneteable: false, uso: 'multicast' },
-    { letra: 'E', desde: 240, hasta: 255, rango: '240 – 255', bitsIniciales: '1111', bitsRed: null, mascaraDefecto: null, subneteable: false, uso: 'experimental' }
+    { letra: 'A', desde: 0, hasta: 127, rango: '1 – 126', bitsIniciales: '0', bitsRed: 8, mascaraDefecto: '255.0.0.0', uso: 'redes muy grandes' },
+    { letra: 'B', desde: 128, hasta: 191, rango: '128 – 191', bitsIniciales: '10', bitsRed: 16, mascaraDefecto: '255.255.0.0', uso: 'redes medianas' },
+    { letra: 'C', desde: 192, hasta: 223, rango: '192 – 223', bitsIniciales: '110', bitsRed: 24, mascaraDefecto: '255.255.255.0', uso: 'redes pequeñas' }
   ];
 
-  /** Clase de una IP a partir de su primer octeto (mirando los bits iniciales). */
+  /** Clase de una IP (A, B o C) a partir de su primer octeto; null si es D o E. */
   function calcularClase(primerOcteto) {
     for (var i = 0; i < CLASES.length; i++) {
       var c = CLASES[i];
@@ -148,15 +148,12 @@
   function calcularTipoDireccion(o) {
     var a = o[0], b = o[1];
     if (o.join('.') === '0.0.0.0') return { tipo: 'especial', detalle: '0.0.0.0 significa "sin IP asignada" (el equipo aún no tiene dirección)' };
-    if (o.join('.') === '255.255.255.255') return { tipo: 'especial', detalle: '255.255.255.255 es la difusión limitada: llega a todos los equipos de la red local' };
     if (a === 0) return { tipo: 'especial', detalle: 'la red 0.x.x.x está reservada ("esta red") y no se asigna a equipos' };
     if (a === 127) return { tipo: 'loopback', detalle: '127.x.x.x es el loopback: el equipo se habla a sí mismo (127.0.0.1)' };
     if (a === 10) return { tipo: 'privada', detalle: 'rango privado de clase A: 10.0.0.0 – 10.255.255.255' };
     if (a === 172 && b >= 16 && b <= 31) return { tipo: 'privada', detalle: 'rango privado de clase B: 172.16.0.0 – 172.31.255.255' };
     if (a === 169 && b === 254) return { tipo: 'APIPA', detalle: '169.254.0.0 – 169.254.255.255 (APIPA): el equipo se la pone solo cuando no recibe IP del DHCP' };
     if (a === 192 && b === 168) return { tipo: 'privada', detalle: 'rango privado de clase C: 192.168.0.0 – 192.168.255.255' };
-    if (a >= 224 && a <= 239) return { tipo: 'especial', detalle: 'clase D: direcciones multicast (un emisor, varios receptores)' };
-    if (a >= 240) return { tipo: 'especial', detalle: 'clase E: direcciones experimentales, reservadas' };
     return { tipo: 'pública', detalle: 'no está en ningún rango privado ni reservado: se puede usar en Internet' };
   }
 
@@ -188,6 +185,17 @@
 
     var o = p.octetos;
     var n = p.prefijo;
+
+    // Solo clases A, B y C: si el primer octeto es 224 o más, es clase D o E
+    if (o[0] >= 224) {
+      var esD = o[0] <= 239;
+      return {
+        ok: false,
+        error: 'El primer octeto ' + o[0] + ' (' + aBinario8(o[0]) + ') empieza por ' + (esD ? '1110 → clase D (multicast)' : '1111 → clase E (experimental)') +
+          '. Esta calculadora solo trabaja con las clases A, B y C (primer octeto hasta 223).'
+      };
+    }
+
     var ip = octetosAEntero(o);
     var clase = calcularClase(o[0]);
     var tipo = calcularTipoDireccion(o);
@@ -227,13 +235,6 @@
       r.gateway = (sb.subred + 1) >>> 0;
       r.primera = r.gateway;
       r.ultima = (sb.broadcast - 1) >>> 0;
-    }
-
-    // ----- Clases D y E: no se subnetean -----
-    if (!clase.subneteable) {
-      r.avisos.push('Clase ' + clase.letra + ' (' + clase.uso + '): no tiene parte de red/host como las clases A, B y C, así que no se aplica subnetting.');
-      r.tipoIP = { codigo: 'especial', texto: clase.letra === 'D' ? 'Dirección multicast (clase D)' : (tipo.detalle.indexOf('difusión limitada') >= 0 ? 'Difusión limitada (255.255.255.255)' : 'Dirección experimental (clase E)') };
-      return { ok: true, r: r };
     }
 
     var mascaraClase = calcularMascara(clase.bitsRed);
@@ -328,7 +329,6 @@
    * las 8 últimas y la de la IP, con huecos marcados como { hueco:true, saltadas:n }.
    */
   function generarTablaSubredes(r) {
-    if (!r.clase.subneteable) return { filas: [], recortada: false, total: 0 };
     var total = r.numSubredes;
     var indices = [];
     if (total <= 256) {
@@ -399,27 +399,14 @@
       t: 'tabla',
       cab: ['Clase', 'Empieza por', 'Primer octeto', 'Bits de red', 'Máscara por defecto'],
       filas: CLASES.map(function (k) {
-        return [k.letra, k.bitsIniciales, k.rango, k.bitsRed === null ? '—' : String(k.bitsRed), k.mascaraDefecto || (k.letra === 'D' ? 'Multicast' : 'Experimental')];
+        return [k.letra, k.bitsIniciales, k.rango, String(k.bitsRed), k.mascaraDefecto];
       }),
       resaltar: CLASES.map(function (k) { return k.letra; }).indexOf(c.letra)
     });
-    if (c.subneteable) {
-      b1.push({ t: 'p', s: 'La clase ' + c.letra + ' tiene **' + c.bitsRed + ' bits de red** y su máscara por defecto es **' + c.mascaraDefecto + '** (/' + c.bitsRed + ').' });
-    }
+    b1.push({ t: 'p', s: 'La clase ' + c.letra + ' tiene **' + c.bitsRed + ' bits de red** y su máscara por defecto es **' + c.mascaraDefecto + '** (/' + c.bitsRed + ').' });
     b1.push({ t: 'p', s: 'Además, es una dirección **' + r.tipo.tipo + '**: ' + r.tipo.detalle + '.' });
     b1.push({ t: 'truco', s: 'Para saber la clase solo hace falta el primer octeto. El /' + r.prefijo + ' no cambia la clase: se usa después para la máscara.' });
     pasos.push({ titulo: 'Identificar la clase', bloques: b1 });
-
-    if (!c.subneteable) {
-      pasos.push({
-        titulo: 'Conclusión',
-        bloques: [
-          { t: 'p', s: 'La IP **' + ipTxt + '** es de **clase ' + c.letra + '** (' + c.uso + ').' },
-          { t: 'p', s: 'Las clases D y E no se dividen en red, subred y host, así que **no se aplica subnetting**: no hay dirección de subred, puerta de enlace ni rango de hosts.' }
-        ]
-      });
-      return pasos;
-    }
 
     // ---------- Paso 2: repartir los 32 bits ----------
     var b2 = [];
@@ -601,10 +588,6 @@
     L.push('Clase: ' + r.clase.letra + ' (' + r.tipo.tipo + ')');
     L.push('Máscara: ' + enteroAIp(r.mascara) + ' (/' + r.prefijo + ')');
     L.push('Máscara binaria: ' + enteroABinario(r.mascara));
-    if (!r.clase.subneteable) {
-      L.push('Clase ' + r.clase.letra + ': no se aplica subnetting.');
-      return L.join('\n');
-    }
     L.push('Bits de red: ' + r.bitsRedVisual + ' · subred: ' + r.bitsSubred + ' · host: ' + r.bitsHost);
     L.push('Máscara por defecto: ' + r.clase.mascaraDefecto);
     L.push('Wildcard: ' + enteroAIp(r.wildcard));

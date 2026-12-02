@@ -127,7 +127,7 @@
     }
     var leyenda = '<div class="leyenda">' +
       '<span class="red"><i></i>Red: ' + r.bitsRedVisual + ' bits</span>' +
-      (r.clase.subneteable ? '<span class="subred"><i></i>Subred: ' + r.bitsSubred + ' bits</span>' : '') +
+      '<span class="subred"><i></i>Subred: ' + r.bitsSubred + ' bits</span>' +
       '<span class="host"><i></i>Host: ' + r.bitsHost + ' bits</span></div>';
     return '<div class="barra-bits"><div class="barra" aria-hidden="true">' + celdas + '</div>' + leyenda + '</div>';
   }
@@ -169,19 +169,13 @@
     h += dato('Clase', c.letra + ' <span class="insignia ' + escaparHtml(r.tipo.tipo) + '">' + escaparHtml(r.tipo.tipo) + '</span>',
       'Primer octeto ' + r.octetos[0] + ' → empieza por ' + c.bitsIniciales);
     h += dato('Máscara', ip(r.mascara), 'CIDR /' + r.prefijo);
-    if (c.subneteable) {
-      h += dato('Máscara por defecto', c.mascaraDefecto, 'Clase ' + c.letra + ' (/' + c.bitsRed + ')');
-    }
+    h += dato('Máscara por defecto', c.mascaraDefecto, 'Clase ' + c.letra + ' (/' + c.bitsRed + ')');
     h += dato('Máscara en binario', '<span class="mono">' + pintarBits(S.enteroABinario(r.mascara), 0, zonas) + '</span>', '', 'ancho');
-    if (c.subneteable) {
-      h += dato('Bits', '<span class="c-red">' + r.bitsRedVisual + ' red</span> · <span class="c-sub">' + r.bitsSubred +
-        ' subred</span> · <span class="c-host">' + r.bitsHost + ' host</span>' + htmlBarra(r), '', 'ancho');
-      h += dato('Wildcard', ip(r.wildcard), 'NOT máscara');
-      h += dato('Nº de subredes', S.formatearNumero(r.numSubredes), r.esSuperred ? 'Superred: 1 sola red' : '2' + S.superindice(r.bitsSubred));
-      h += dato('Hosts por subred', S.formatearNumero(r.hostsPorSubred), '2' + S.superindice(r.bitsHost) + ' − 2');
-    } else {
-      h += dato('Bits', htmlBarra(r), '', 'ancho');
-    }
+    h += dato('Bits', '<span class="c-red">' + r.bitsRedVisual + ' red</span> · <span class="c-sub">' + r.bitsSubred +
+      ' subred</span> · <span class="c-host">' + r.bitsHost + ' host</span>' + htmlBarra(r), '', 'ancho');
+    h += dato('Wildcard', ip(r.wildcard), 'NOT máscara');
+    h += dato('Nº de subredes', S.formatearNumero(r.numSubredes), r.esSuperred ? 'Superred: 1 sola red' : '2' + S.superindice(r.bitsSubred));
+    h += dato('Hosts por subred', S.formatearNumero(r.hostsPorSubred), '2' + S.superindice(r.bitsHost) + ' − 2');
     h += dato('Tipo de la IP', escaparHtml(r.tipoIP.texto), escaparHtml(r.tipo.detalle), 'ancho destacado');
     h += '</dl>';
     $('#resumen').innerHTML = h;
@@ -189,9 +183,6 @@
   }
 
   function pintarSubredIP(r) {
-    var tarjeta = $('#tarjeta-subred');
-    if (!r.clase.subneteable) { tarjeta.hidden = true; return; }
-    tarjeta.hidden = false;
     $('#t-subred').textContent = r.bitsSubred > 0 ? 'Subred a la que pertenece la IP' : 'Red a la que pertenece la IP';
     var h = '<dl class="datos">';
     if (r.bitsSubred > 0) h += dato('Nº de subred', '#' + S.formatearNumero(r.indiceSubred), 'de ' + S.formatearNumero(r.numSubredes) + ' (#0 a #' + S.formatearNumero(r.numSubredes - 1) + ')');
@@ -206,9 +197,6 @@
   }
 
   function pintarBinario(r) {
-    var tarjeta = $('#tarjeta-binario');
-    if (!r.clase.subneteable) { tarjeta.hidden = true; return; }
-    tarjeta.hidden = false;
     var zonas = { red: r.bitsRedVisual, prefijo: r.prefijo };
     var nombre = r.bitsSubred > 0 ? 'Subred' : 'Red';
     function f(et, v, op, fin) { return { et: et, bin: S.enteroABinario(v), inicio: 0, op: op || '', fin: fin || '' }; }
@@ -231,10 +219,7 @@
   }
 
   function pintarTabla(r) {
-    var tarjeta = $('#tarjeta-tabla');
-    if (!r.clase.subneteable) { tarjeta.hidden = true; return; }
-    tarjeta.hidden = false;
-    var t = S.generarTablaSubredes(r);
+    var t =S.generarTablaSubredes(r);
     $('#t-tabla').textContent = r.bitsSubred > 0 ? 'Tabla de subredes (' + S.formatearNumero(t.total) + ')' : 'Tabla de la red';
     var h = '';
     if (t.recortada) {
@@ -271,6 +256,10 @@
     e.textContent = msg;
     e.hidden = false;
     $('#entrada').setAttribute('aria-invalid', 'true');
+    // Ocultar el resultado anterior para que no se confunda con la IP no válida
+    $('#resultados').hidden = true;
+    $('#examen').hidden = true;
+    ultimoResultado = null;
   }
   function limpiarError() {
     $('#error').hidden = true;
@@ -334,9 +323,9 @@
         clase: r.clase.letra,
         tipo: r.tipo.tipo,
         mascara: ip(r.mascara),
-        subred: r.clase.subneteable ? ip(r.subred) : null,
-        broadcast: r.clase.subneteable ? ip(r.broadcast) : null,
-        gateway: r.gateway !== null && r.clase.subneteable ? ip(r.gateway) : null,
+        subred: ip(r.subred),
+        broadcast: ip(r.broadcast),
+        gateway: r.gateway !== null ? ip(r.gateway) : null,
         numSubredes: r.numSubredes,
         hostsPorSubred: r.hostsPorSubred,
         tipoIP: r.tipoIP.texto
@@ -419,7 +408,7 @@
      Eventos
      ------------------------------------------------------------------- */
   var EJEMPLOS = ['10.248.63.11/10', '192.168.12.144/27', '126.243.86.15/16', '189.34.12.230/24', '125.23.56.87/12',
-    '131.107.0.0/19', '131.107.0.0/18', '210.10.49.63/26', '152.34.130.45/17', '10.0.0.0/12', '192.168.0.0/22', '224.0.0.5/24'];
+    '131.107.0.0/19', '131.107.0.0/18', '210.10.49.63/26', '152.34.130.45/17', '10.0.0.0/12', '192.168.0.0/22'];
 
   function iniciar() {
     $('#lista-ejemplos').innerHTML = EJEMPLOS.map(function (e) {

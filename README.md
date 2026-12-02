@@ -71,12 +71,12 @@ Una vez instalada, funciona sin Internet.
 | A | 1 – 126 | `0` | 8 | 255.0.0.0 |
 | B | 128 – 191 | `10` | 16 | 255.255.0.0 |
 | C | 192 – 223 | `110` | 24 | 255.255.255.0 |
-| D | 224 – 239 | `1110` | — | Multicast |
-| E | 240 – 255 | `1111` | — | Experimental |
+
+Solo se calculan las clases **A, B y C**. Si el primer octeto es 224 o más (clase D o E), la app avisa y no calcula.
 
 - Bits de subred = prefijo − bits de red de la clase · Bits de host = 32 − prefijo
 - Subred = IP AND máscara · Difusión = subred OR (NOT máscara)
 - Nº subredes = 2^bits subred · Hosts = 2^bits host − 2
 - Puerta de enlace = primera IP útil · Salto = 256 − octeto interesante de la máscara
 
-Casos especiales: superred (prefijo menor que la clase), /31 y /32, clases D y E, 0.0.0.0, 127.x.x.x, 255.255.255.255, rangos privados y APIPA (169.254.x.x).
+Casos especiales: superred (prefijo menor que la clase), /31 y /32, 0.0.0.0, 127.x.x.x, rangos privados y APIPA (169.254.x.x).

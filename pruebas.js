@@ -69,9 +69,7 @@ const esp = [
   ['192.168.1.10/24', r => r.bitsSubred === 0 && r.numSubredes === 1 && r.tipoIP.codigo === 'host'],
   ['10.0.0.1/31', r => r.hostsPorSubred === 0 && r.gateway === null],
   ['10.0.0.1/32', r => r.hostsPorSubred === 0 && ip(r.subred) === '10.0.0.1'],
-  ['224.0.0.5/24', r => r.clase.letra === 'D' && !r.clase.subneteable],
-  ['250.1.1.1/8', r => r.clase.letra === 'E'],
-  ['255.255.255.255/32', r => r.clase.letra === 'E' && r.tipo.tipo === 'especial'],
+  ['223.255.255.1/24', r => r.clase.letra === 'C'],
   ['0.0.0.0/0', r => r.tipo.tipo === 'especial' && r.mascara === 0],
   ['127.0.0.1/8', r => r.tipo.tipo === 'loopback'],
   ['169.254.3.4/16', r => r.tipo.tipo === 'APIPA'],
@@ -88,7 +86,9 @@ for (const [e, fn] of esp) {
 }
 
 // Errores de entrada
-for (const e of ['', '192.168.1.1', '192.168.1/24', '192.168.1.256/24', '192.168.1.1/33', 'a.b.c.d/8', '1.2.3.4/']) {
+// Clases D y E: la calculadora solo hace hasta la clase C
+for (const e of ['224.0.0.5/24', '239.1.1.1/8', '250.1.1.1/8', '255.255.255.255/32',
+                 '', '192.168.1.1','192.168.1/24', '192.168.1.256/24', '192.168.1.1/33', 'a.b.c.d/8', '1.2.3.4/']) {
   const res = S.calcularDireccionamiento(e);
   if (res.ok) { fallos++; console.log('  ✗ debería dar error: "' + e + '"'); }
   else console.log('  ✓ error "' + e + '" → ' + res.error);
