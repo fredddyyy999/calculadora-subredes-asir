@@ -1,22 +1,23 @@
 /* =====================================================================
    generar-iconos.js — Crea los iconos de la PWA sin librerías externas.
    Uso:  node herramientas/generar-iconos.js
-   Genera icons/icono.svg, icono-192.png, icono-512.png e
-   icono-maskable-512.png (este último con margen de seguridad).
+   Genera icons/icono.svg, icono-192.png e icono-512.png (fondo
+   transparente) e icono-apple-180.png (para iPhone, con fondo).
    ===================================================================== */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const FONDO = '#141416';
+const FONDO = '#141416'; // solo para el icono del iPhone
 const BLANCO = '#ffffff';
 
 // Calculadora: cuatro teclas (+ − × =) en un lienzo de 512×512.
-// Teclas de 218 px con 8 px de separación; esquinas exteriores muy redondeadas.
-const A = 34, B = 260, T = 218;          // inicio de cada columna/fila y tamaño de tecla
-const C1 = A + T / 2, C2 = B + T / 2;    // centros: 143 y 369
-const RE = 68, RI = 16;                  // radio exterior e interior de las teclas
+// Fondo transparente: las teclas ocupan casi todo el lienzo (6 px de margen),
+// 246 px cada una con 8 px de separación; esquinas exteriores muy redondeadas.
+const A = 6, B = 260, T = 246;           // inicio de cada columna/fila y tamaño de tecla
+const C1 = A + T / 2, C2 = B + T / 2;    // centros: 129 y 383
+const RE = 77, RI = 18;                  // radio exterior e interior de las teclas
 const GRIS = ['#575757', '#3d3e40'], GRIS_ABAJO = ['#4a4a4a', '#3b3c3e'], NARANJA = ['#ff8a2a', '#e85800'];
 const FORMAS = [
   // r = [arriba-izq, arriba-dcha, abajo-dcha, abajo-izq]
@@ -25,16 +26,16 @@ const FORMAS = [
   { t: 'rect', x: A, y: B, w: T, h: T, r: [RI, RI, RI, RE], c: GRIS_ABAJO[0], c2: GRIS_ABAJO[1] },
   { t: 'rect', x: B, y: B, w: T, h: T, r: [RI, RI, RE, RI], c: NARANJA[0], c2: NARANJA[1] },
   // +
-  { t: 'rect', x: C1 - 47, y: C1 - 12, w: 94, h: 24, r: 4, c: BLANCO },
-  { t: 'rect', x: C1 - 12, y: C1 - 47, w: 24, h: 94, r: 4, c: BLANCO },
+  { t: 'rect', x: C1 - 53, y: C1 - 14, w: 106, h: 27, r: 5, c: BLANCO },
+  { t: 'rect', x: C1 - 14, y: C1 - 53, w: 27, h: 106, r: 5, c: BLANCO },
   // −
-  { t: 'rect', x: C2 - 46, y: C1 - 12, w: 92, h: 24, r: 4, c: BLANCO },
+  { t: 'rect', x: C2 - 52, y: C1 - 14, w: 104, h: 27, r: 5, c: BLANCO },
   // ×
-  { t: 'linea', x1: C1 - 34, y1: C2 - 34, x2: C1 + 34, y2: C2 + 34, g: 24, c: BLANCO },
-  { t: 'linea', x1: C1 + 34, y1: C2 - 34, x2: C1 - 34, y2: C2 + 34, g: 24, c: BLANCO },
+  { t: 'linea', x1: C1 - 38, y1: C2 - 38, x2: C1 + 38, y2: C2 + 38, g: 27, c: BLANCO },
+  { t: 'linea', x1: C1 + 38, y1: C2 - 38, x2: C1 - 38, y2: C2 + 38, g: 27, c: BLANCO },
   // =
-  { t: 'rect', x: C2 - 46, y: C2 - 34, w: 92, h: 22, r: 4, c: BLANCO },
-  { t: 'rect', x: C2 - 46, y: C2 + 12, w: 92, h: 22, r: 4, c: BLANCO }
+  { t: 'rect', x: C2 - 52, y: C2 - 38, w: 104, h: 25, r: 5, c: BLANCO },
+  { t: 'rect', x: C2 - 52, y: C2 + 13, w: 104, h: 25, r: 5, c: BLANCO }
 ];
 
 function hexARgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
@@ -73,10 +74,13 @@ function colorEn(f, y) {
   return mezcla(f.rgb, f.rgb2, Math.max(0, Math.min(1, (y - f.y) / f.h)));
 }
 
-/** Dibuja el icono en píxeles RGBA. escala < 1 deja margen (maskable). */
-function rasterizar(tam, { escala = 1, redondeado = true } = {}) {
+/**
+ * Dibuja el icono en píxeles RGBA. Sin fondo (transparente) salvo que se pida
+ * conFondo: el iPhone no admite transparencia y la pinta de negro, así que su
+ * versión lleva el fondo oscuro y las teclas a sangre (iOS redondea las esquinas).
+ */
+function rasterizar(tam, { escala = 1, conFondo = false } = {}) {
   const px = Buffer.alloc(tam * tam * 4);
-  const fondo = { t: 'rect', x: 0, y: 0, w: 512, h: 512, r: redondeado ? 112 : 0 };
   const N = 4; // supermuestreo 4×4 para suavizar bordes
   const formas = FORMAS.map(f => ({ ...f, rgb: hexARgb(f.c), rgb2: f.c2 ? hexARgb(f.c2) : null }));
   const rgbFondo = hexARgb(FONDO);
@@ -87,11 +91,11 @@ function rasterizar(tam, { escala = 1, redondeado = true } = {}) {
         for (let sx = 0; sx < N; sx++) {
           const X = (pxl + (sx + 0.5) / N) / tam * 512;
           const Y = (py + (sy + 0.5) / N) / tam * 512;
-          if (!dentro(fondo, X, Y)) continue;
-          // coordenadas del dibujo (encogido hacia el centro si escala < 1)
+          // coordenadas del dibujo (ampliado desde el centro si escala > 1)
           const x = 256 + (X - 256) / escala, y = 256 + (Y - 256) / escala;
-          let col = rgbFondo;
+          let col = conFondo ? rgbFondo : null;
           for (const f of formas) if (dentro(f, x, y)) col = colorEn(f, y);
+          if (!col) continue; // transparente
           r += col[0]; g += col[1]; b += col[2]; a += 255;
         }
       }
@@ -162,7 +166,7 @@ function svg() {
   });
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n' +
     (defs.length ? '  <defs>' + defs.join('') + '</defs>\n' : '') +
-    '  <rect width="512" height="512" rx="112" fill="' + FONDO + '"/>\n  ' +
+    '  ' +
     partes.join('\n  ') + '\n</svg>\n';
 }
 
@@ -171,6 +175,9 @@ fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'icono.svg'), svg());
 fs.writeFileSync(path.join(dir, 'icono-192.png'), png(192, rasterizar(192)));
 fs.writeFileSync(path.join(dir, 'icono-512.png'), png(512, rasterizar(512)));
-// Maskable: fondo a sangre y dibujo al 78 % para que quepa en la zona segura (círculo del 80 %)
-fs.writeFileSync(path.join(dir, 'icono-maskable-512.png'), png(512, rasterizar(512, { escala: 0.78, redondeado: false })));
+// iPhone: 180 px, teclas a sangre (sin el margen de 6 px) sobre fondo oscuro.
+fs.writeFileSync(path.join(dir, 'icono-apple-180.png'), png(180, rasterizar(180, { escala: 512 / 500, conFondo: true })));
+// Ya no hay versión "maskable": Android la recortaría y se vería un fondo.
+const viejo = path.join(dir, 'icono-maskable-512.png');
+if (fs.existsSync(viejo)) fs.unlinkSync(viejo);
 console.log('Iconos generados en', dir);

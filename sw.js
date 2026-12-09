@@ -6,7 +6,7 @@
    (v1 → v2…). Así el navegador detecta el cambio, descarga la nueva
    versión y la app muestra "Nueva versión disponible → Recargar".
    ===================================================================== */
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE = 'subredes-asir-' + VERSION;
 
 const ARCHIVOS = [
@@ -19,7 +19,7 @@ const ARCHIVOS = [
   './icons/icono.svg',
   './icons/icono-192.png',
   './icons/icono-512.png',
-  './icons/icono-maskable-512.png'
+  './icons/icono-apple-180.png'
 ];
 
 // Instalación: descargar y guardar todos los archivos.
