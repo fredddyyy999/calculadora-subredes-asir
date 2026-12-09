@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1e40af"/>
-  <line x1="256" y1="150" x2="140" y2="290" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
-  <line x1="256" y1="150" x2="256" y2="290" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
-  <line x1="256" y1="150" x2="372" y2="290" stroke="#ffffff" stroke-width="18" stroke-linecap="round"/>
-  <circle cx="256" cy="140" r="48" fill="#ffffff"/>
-  <circle cx="140" cy="290" r="40" fill="#60a5fa"/>
-  <circle cx="256" cy="290" r="40" fill="#fb923c"/>
-  <circle cx="372" cy="290" r="40" fill="#4ade80"/>
-  <rect x="96" y="368" width="148" height="44" rx="10" fill="#60a5fa"/>
-  <rect x="254" y="368" width="70" height="44" rx="10" fill="#fb923c"/>
-  <rect x="334" y="368" width="82" height="44" rx="10" fill="#4ade80"/>
+  <defs><linearGradient id="g0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#575757"/><stop offset="1" stop-color="#3d3e40"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#575757"/><stop offset="1" stop-color="#3d3e40"/></linearGradient><linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4a"/><stop offset="1" stop-color="#3b3c3e"/></linearGradient><linearGradient id="g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset="1" stop-color="#e85800"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="#141416"/>
+  <path d="M102 34H236A16 16 0 0 1 252 50V236A16 16 0 0 1 236 252H50A16 16 0 0 1 34 236V102A68 68 0 0 1 102 34Z" fill="url(#g0)"/>
+  <path d="M276 34H410A68 68 0 0 1 478 102V236A16 16 0 0 1 462 252H276A16 16 0 0 1 260 236V50A16 16 0 0 1 276 34Z" fill="url(#g1)"/>
+  <path d="M50 260H236A16 16 0 0 1 252 276V462A16 16 0 0 1 236 478H102A68 68 0 0 1 34 410V276A16 16 0 0 1 50 260Z" fill="url(#g2)"/>
+  <path d="M276 260H462A16 16 0 0 1 478 276V410A68 68 0 0 1 410 478H276A16 16 0 0 1 260 462V276A16 16 0 0 1 276 260Z" fill="url(#g3)"/>
+  <path d="M100 131H186A4 4 0 0 1 190 135V151A4 4 0 0 1 186 155H100A4 4 0 0 1 96 151V135A4 4 0 0 1 100 131Z" fill="#ffffff"/>
+  <path d="M135 96H151A4 4 0 0 1 155 100V186A4 4 0 0 1 151 190H135A4 4 0 0 1 131 186V100A4 4 0 0 1 135 96Z" fill="#ffffff"/>
+  <path d="M327 131H411A4 4 0 0 1 415 135V151A4 4 0 0 1 411 155H327A4 4 0 0 1 323 151V135A4 4 0 0 1 327 131Z" fill="#ffffff"/>
+  <line x1="109" y1="335" x2="177" y2="403" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+  <line x1="177" y1="335" x2="109" y2="403" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+  <path d="M327 335H411A4 4 0 0 1 415 339V353A4 4 0 0 1 411 357H327A4 4 0 0 1 323 353V339A4 4 0 0 1 327 335Z" fill="#ffffff"/>
+  <path d="M327 381H411A4 4 0 0 1 415 385V399A4 4 0 0 1 411 403H327A4 4 0 0 1 323 399V385A4 4 0 0 1 327 381Z" fill="#ffffff"/>
 </svg>

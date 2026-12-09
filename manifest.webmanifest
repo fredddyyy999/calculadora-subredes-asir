@@ -1,6 +1,6 @@
 {
-  "name": "Calculadora de Subredes ASIR",
-  "short_name": "Subredes",
+  "name": "Calculadora",
+  "short_name": "Calculadora",
   "description": "Calcula subredes IPv4 con explicación paso a paso (ASIR · PAR · Tema 9).",
   "lang": "es",
   "dir": "ltr",

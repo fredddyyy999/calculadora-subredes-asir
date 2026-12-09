@@ -6,7 +6,7 @@
    (v1 → v2…). Así el navegador detecta el cambio, descarga la nueva
    versión y la app muestra "Nueva versión disponible → Recargar".
    ===================================================================== */
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = 'subredes-asir-' + VERSION;
 
 const ARCHIVOS = [
