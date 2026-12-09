@@ -25,7 +25,7 @@ Sin librerías externas: HTML, CSS y JavaScript.
 | `app.js` | Interfaz: pintar resultados, historial, modo examen, instalación |
 | `manifest.webmanifest` | Datos de la app instalable |
 | `sw.js` | Service worker: caché para usarla sin conexión |
-| `icons/` | Iconos 192 y 512 con fondo transparente, y el de iPhone (180) |
+| `icons/` | Iconos 48, 192 y 512 con fondo transparente, y el de iPhone (180). Se generan desde `herramientas/logo.png` con `node herramientas/generar-iconos.js` |
 | `pruebas.js` | Comprueba los ejercicios resueltos (`node pruebas.js`) |
 | `herramientas/` | Servidor local y generador de iconos (no hacen falta para publicar) |
 

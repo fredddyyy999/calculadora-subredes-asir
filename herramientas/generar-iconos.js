@@ -1,113 +1,123 @@
 /* =====================================================================
    generar-iconos.js — Crea los iconos de la PWA sin librerías externas.
    Uso:  node herramientas/generar-iconos.js
-   Genera icons/icono.svg, icono-192.png e icono-512.png (fondo
-   transparente) e icono-apple-180.png (para iPhone, con fondo).
+   Parte de herramientas/logo.png (PNG RGBA grande, fondo transparente)
+   y genera en icons/:
+     · icono-512.png, icono-192.png y icono-48.png → fondo transparente
+     · icono-apple-180.png → iPhone: recortado al logo y con fondo,
+       porque iOS no admite transparencia (la pintaría de negro)
+   Para cambiar el logo basta con sustituir logo.png y volver a ejecutarlo.
    ===================================================================== */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const FONDO = '#141416'; // solo para el icono del iPhone
-const BLANCO = '#ffffff';
+const ORIGEN = path.join(__dirname, 'logo.png');
+const DESTINO = path.join(__dirname, '..', 'icons');
+const FONDO_IPHONE = [68, 68, 70]; // gris de las teclas: rellena las esquinas transparentes
 
-// Calculadora: cuatro teclas (+ − × =) en un lienzo de 512×512.
-// Fondo transparente: las teclas ocupan casi todo el lienzo (6 px de margen),
-// 246 px cada una con 8 px de separación; esquinas exteriores muy redondeadas.
-const A = 6, B = 260, T = 246;           // inicio de cada columna/fila y tamaño de tecla
-const C1 = A + T / 2, C2 = B + T / 2;    // centros: 129 y 383
-const RE = 77, RI = 18;                  // radio exterior e interior de las teclas
-const GRIS = ['#575757', '#3d3e40'], GRIS_ABAJO = ['#4a4a4a', '#3b3c3e'], NARANJA = ['#ff8a2a', '#e85800'];
-const FORMAS = [
-  // r = [arriba-izq, arriba-dcha, abajo-dcha, abajo-izq]
-  { t: 'rect', x: A, y: A, w: T, h: T, r: [RE, RI, RI, RI], c: GRIS[0], c2: GRIS[1] },
-  { t: 'rect', x: B, y: A, w: T, h: T, r: [RI, RE, RI, RI], c: GRIS[0], c2: GRIS[1] },
-  { t: 'rect', x: A, y: B, w: T, h: T, r: [RI, RI, RI, RE], c: GRIS_ABAJO[0], c2: GRIS_ABAJO[1] },
-  { t: 'rect', x: B, y: B, w: T, h: T, r: [RI, RI, RE, RI], c: NARANJA[0], c2: NARANJA[1] },
-  // +
-  { t: 'rect', x: C1 - 53, y: C1 - 14, w: 106, h: 27, r: 5, c: BLANCO },
-  { t: 'rect', x: C1 - 14, y: C1 - 53, w: 27, h: 106, r: 5, c: BLANCO },
-  // −
-  { t: 'rect', x: C2 - 52, y: C1 - 14, w: 104, h: 27, r: 5, c: BLANCO },
-  // ×
-  { t: 'linea', x1: C1 - 38, y1: C2 - 38, x2: C1 + 38, y2: C2 + 38, g: 27, c: BLANCO },
-  { t: 'linea', x1: C1 + 38, y1: C2 - 38, x2: C1 - 38, y2: C2 + 38, g: 27, c: BLANCO },
-  // =
-  { t: 'rect', x: C2 - 52, y: C2 - 38, w: 104, h: 25, r: 5, c: BLANCO },
-  { t: 'rect', x: C2 - 52, y: C2 + 13, w: 104, h: 25, r: 5, c: BLANCO }
-];
-
-function hexARgb(h) { return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); }
-function mezcla(a, b, t) { return a.map((v, i) => v + (b[i] - v) * t); }
-
-/** Radio de la esquina que toca al punto (r puede ser un número o [ai, ad, bd, bi]). */
-function radio(f, x, y) {
-  if (!Array.isArray(f.r)) return f.r;
-  const dcha = x > f.x + f.w / 2, abajo = y > f.y + f.h / 2;
-  return f.r[abajo ? (dcha ? 2 : 3) : (dcha ? 1 : 0)];
+// ----- Lector PNG mínimo (8 bits, RGB o RGBA, sin entrelazar) -----
+function leerPng(archivo) {
+  const b = fs.readFileSync(archivo);
+  let p = 8, ancho, alto, tipo, profundidad, entrelazado;
+  const idat = [];
+  while (p < b.length) {
+    const len = b.readUInt32BE(p), t = b.toString('ascii', p + 4, p + 8), d = b.subarray(p + 8, p + 8 + len);
+    if (t === 'IHDR') { ancho = d.readUInt32BE(0); alto = d.readUInt32BE(4); profundidad = d[8]; tipo = d[9]; entrelazado = d[12]; }
+    if (t === 'IDAT') idat.push(d);
+    p += 12 + len;
+  }
+  if (profundidad !== 8 || (tipo !== 6 && tipo !== 2) || entrelazado) {
+    throw new Error('logo.png debe ser un PNG de 8 bits RGB/RGBA sin entrelazar');
+  }
+  const bpp = tipo === 6 ? 4 : 3, paso = ancho * bpp;
+  const crudo = zlib.inflateSync(Buffer.concat(idat));
+  const px = Buffer.alloc(alto * paso);
+  for (let y = 0; y < alto; y++) {
+    const filtro = crudo[y * (paso + 1)];
+    for (let x = 0; x < paso; x++) {
+      const v = crudo[y * (paso + 1) + 1 + x];
+      const a = x >= bpp ? px[y * paso + x - bpp] : 0;
+      const u = y ? px[(y - 1) * paso + x] : 0;
+      const c = x >= bpp && y ? px[(y - 1) * paso + x - bpp] : 0;
+      let r;
+      switch (filtro) {
+        case 0: r = v; break;
+        case 1: r = v + a; break;
+        case 2: r = v + u; break;
+        case 3: r = v + ((a + u) >> 1); break;
+        case 4: { const pp = a + u - c, pa = Math.abs(pp - a), pb = Math.abs(pp - u), pc = Math.abs(pp - c);
+          r = v + (pa <= pb && pa <= pc ? a : pb <= pc ? u : c); break; }
+        default: throw new Error('Filtro PNG desconocido: ' + filtro);
+      }
+      px[y * paso + x] = r & 255;
+    }
+  }
+  // Siempre RGBA
+  const rgba = Buffer.alloc(ancho * alto * 4);
+  for (let i = 0, j = 0; i < ancho * alto; i++, j += bpp) {
+    rgba[i * 4] = px[j]; rgba[i * 4 + 1] = px[j + 1]; rgba[i * 4 + 2] = px[j + 2];
+    rgba[i * 4 + 3] = bpp === 4 ? px[j + 3] : 255;
+  }
+  return { ancho, alto, rgba };
 }
 
-// ¿El punto (x,y) está dentro de la forma?
-function dentro(f, x, y) {
-  if (f.t === 'circulo') return (x - f.cx) ** 2 + (y - f.cy) ** 2 <= f.r ** 2;
-  if (f.t === 'linea') {
-    const dx = f.x2 - f.x1, dy = f.y2 - f.y1;
-    let t = ((x - f.x1) * dx + (y - f.y1) * dy) / (dx * dx + dy * dy);
-    t = Math.max(0, Math.min(1, t));
-    const px = f.x1 + t * dx, py = f.y1 + t * dy;
-    return (x - px) ** 2 + (y - py) ** 2 <= (f.g / 2) ** 2;
+/** Caja que ocupa el logo (píxeles con algo de opacidad). */
+function cajaOpaca(img) {
+  let x0 = img.ancho, y0 = img.alto, x1 = -1, y1 = -1;
+  for (let y = 0; y < img.alto; y++) for (let x = 0; x < img.ancho; x++) {
+    if (img.rgba[(y * img.ancho + x) * 4 + 3] > 8) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
   }
-  if (f.t === 'rect') {
-    if (x < f.x || x > f.x + f.w || y < f.y || y > f.y + f.h) return false;
-    const r = radio(f, x, y);
-    const cx = Math.max(f.x + r, Math.min(x, f.x + f.w - r));
-    const cy = Math.max(f.y + r, Math.min(y, f.y + f.h - r));
-    return (x - cx) ** 2 + (y - cy) ** 2 <= r ** 2;
-  }
-  return false;
-}
-
-/** Color de la forma en el punto: liso, o degradado vertical si tiene c2. */
-function colorEn(f, y) {
-  if (!f.rgb2) return f.rgb;
-  return mezcla(f.rgb, f.rgb2, Math.max(0, Math.min(1, (y - f.y) / f.h)));
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
 /**
- * Dibuja el icono en píxeles RGBA. Sin fondo (transparente) salvo que se pida
- * conFondo: el iPhone no admite transparencia y la pinta de negro, así que su
- * versión lleva el fondo oscuro y las teclas a sangre (iOS redondea las esquinas).
+ * Reduce un trozo cuadrado de la imagen a tam×tam promediando por áreas
+ * (con alfa premultiplicado para que los bordes no salgan oscuros).
  */
-function rasterizar(tam, { escala = 1, conFondo = false } = {}) {
-  const px = Buffer.alloc(tam * tam * 4);
-  const N = 4; // supermuestreo 4×4 para suavizar bordes
-  const formas = FORMAS.map(f => ({ ...f, rgb: hexARgb(f.c), rgb2: f.c2 ? hexARgb(f.c2) : null }));
-  const rgbFondo = hexARgb(FONDO);
-  for (let py = 0; py < tam; py++) {
-    for (let pxl = 0; pxl < tam; pxl++) {
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let sy = 0; sy < N; sy++) {
-        for (let sx = 0; sx < N; sx++) {
-          const X = (pxl + (sx + 0.5) / N) / tam * 512;
-          const Y = (py + (sy + 0.5) / N) / tam * 512;
-          // coordenadas del dibujo (ampliado desde el centro si escala > 1)
-          const x = 256 + (X - 256) / escala, y = 256 + (Y - 256) / escala;
-          let col = conFondo ? rgbFondo : null;
-          for (const f of formas) if (dentro(f, x, y)) col = colorEn(f, y);
-          if (!col) continue; // transparente
-          r += col[0]; g += col[1]; b += col[2]; a += 255;
-        }
+function reducir(img, tam, zona = { x: 0, y: 0, w: img.ancho, h: img.alto }) {
+  const pesos = (inicio, largo) => {
+    const escala = largo / tam, lista = [];
+    for (let i = 0; i < tam; i++) {
+      const a = inicio + i * escala, b = a + escala, w = [];
+      for (let s = Math.floor(a); s < Math.ceil(b); s++) {
+        const cubre = Math.min(b, s + 1) - Math.max(a, s);
+        if (cubre > 0) w.push([s, cubre]);
       }
-      const m = N * N, i = (py * tam + pxl) * 4;
-      if (a > 0) {
-        const cobertura = a / 255;
-        px[i] = Math.round(r / cobertura); px[i + 1] = Math.round(g / cobertura); px[i + 2] = Math.round(b / cobertura);
+      lista.push(w);
+    }
+    return lista;
+  };
+  const px = pesos(zona.x, zona.w), py = pesos(zona.y, zona.h);
+  const salida = Buffer.alloc(tam * tam * 4);
+  for (let y = 0; y < tam; y++) {
+    for (let x = 0; x < tam; x++) {
+      let r = 0, g = 0, b = 0, a = 0, total = 0;
+      for (const [sy, wy] of py[y]) for (const [sx, wx] of px[x]) {
+        const i = (sy * img.ancho + sx) * 4, w = wx * wy, al = img.rgba[i + 3] / 255;
+        r += img.rgba[i] * al * w; g += img.rgba[i + 1] * al * w; b += img.rgba[i + 2] * al * w;
+        a += al * w; total += w;
       }
-      px[i + 3] = Math.round(a / m);
+      const o = (y * tam + x) * 4;
+      if (a > 0) { salida[o] = Math.round(r / a); salida[o + 1] = Math.round(g / a); salida[o + 2] = Math.round(b / a); }
+      salida[o + 3] = Math.round(a / total * 255);
     }
   }
-  return px;
+  return salida;
+}
+
+/** Pone un fondo opaco detrás (para el iPhone). */
+function conFondo(rgba, fondo) {
+  const out = Buffer.from(rgba);
+  for (let i = 0; i < out.length; i += 4) {
+    const al = out[i + 3] / 255;
+    for (let k = 0; k < 3; k++) out[i + k] = Math.round(out[i + k] * al + fondo[k] * (1 - al));
+    out[i + 3] = 255;
+  }
+  return out;
 }
 
 // ----- Codificador PNG mínimo -----
@@ -144,40 +154,24 @@ function png(tam, rgba) {
   ]);
 }
 
-/** Rectángulo con un radio por esquina, como trazado SVG. */
-function trazadoRect(f) {
-  const [a, b, c, d] = Array.isArray(f.r) ? f.r : [f.r, f.r, f.r, f.r];
-  const x2 = f.x + f.w, y2 = f.y + f.h;
-  return `M${f.x + a} ${f.y}H${x2 - b}A${b} ${b} 0 0 1 ${x2} ${f.y + b}V${y2 - c}A${c} ${c} 0 0 1 ${x2 - c} ${y2}` +
-    `H${f.x + d}A${d} ${d} 0 0 1 ${f.x} ${y2 - d}V${f.y + a}A${a} ${a} 0 0 1 ${f.x + a} ${f.y}Z`;
+// ----- Generación -----
+const logo = leerPng(ORIGEN);
+if (logo.ancho !== logo.alto) throw new Error('logo.png debe ser cuadrado');
+fs.mkdirSync(DESTINO, { recursive: true });
+
+// Instalación (Windows, Linux, Android) y página: el logo tal cual, con su margen transparente.
+for (const tam of [512, 192, 48]) {
+  fs.writeFileSync(path.join(DESTINO, `icono-${tam}.png`), png(tam, reducir(logo, tam)));
 }
 
-function svg() {
-  const defs = [];
-  const partes = FORMAS.map((f, i) => {
-    let relleno = f.c;
-    if (f.c2) {
-      defs.push(`<linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f.c}"/><stop offset="1" stop-color="${f.c2}"/></linearGradient>`);
-      relleno = `url(#g${i})`;
-    }
-    if (f.t === 'circulo') return `<circle cx="${f.cx}" cy="${f.cy}" r="${f.r}" fill="${relleno}"/>`;
-    if (f.t === 'linea') return `<line x1="${f.x1}" y1="${f.y1}" x2="${f.x2}" y2="${f.y2}" stroke="${relleno}" stroke-width="${f.g}" stroke-linecap="round"/>`;
-    return `<path d="${trazadoRect(f)}" fill="${relleno}"/>`;
-  });
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n' +
-    (defs.length ? '  <defs>' + defs.join('') + '</defs>\n' : '') +
-    '  ' +
-    partes.join('\n  ') + '\n</svg>\n';
-}
+// iPhone: recortado justo al logo (iOS ya redondea las esquinas) y sin transparencia.
+const caja = cajaOpaca(logo);
+const lado = Math.max(caja.w, caja.h);
+const zona = { x: caja.x + (caja.w - lado) / 2, y: caja.y + (caja.h - lado) / 2, w: lado, h: lado };
+fs.writeFileSync(path.join(DESTINO, 'icono-apple-180.png'), png(180, conFondo(reducir(logo, 180, zona), FONDO_IPHONE)));
 
-const dir = path.join(__dirname, '..', 'icons');
-fs.mkdirSync(dir, { recursive: true });
-fs.writeFileSync(path.join(dir, 'icono.svg'), svg());
-fs.writeFileSync(path.join(dir, 'icono-192.png'), png(192, rasterizar(192)));
-fs.writeFileSync(path.join(dir, 'icono-512.png'), png(512, rasterizar(512)));
-// iPhone: 180 px, teclas a sangre (sin el margen de 6 px) sobre fondo oscuro.
-fs.writeFileSync(path.join(dir, 'icono-apple-180.png'), png(180, rasterizar(180, { escala: 512 / 500, conFondo: true })));
-// Ya no hay versión "maskable": Android la recortaría y se vería un fondo.
-const viejo = path.join(dir, 'icono-maskable-512.png');
-if (fs.existsSync(viejo)) fs.unlinkSync(viejo);
-console.log('Iconos generados en', dir);
+// El icono vectorial anterior ya no corresponde con el logo.
+const svgViejo = path.join(DESTINO, 'icono.svg');
+if (fs.existsSync(svgViejo)) fs.unlinkSync(svgViejo);
+
+console.log('Iconos generados en', DESTINO, '(logo en', caja, ')');
