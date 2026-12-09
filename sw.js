@@ -1,68 +1,47 @@
-/* =====================================================================
-   sw.js — Service worker: guarda la app en caché para que funcione
-   sin conexión.
-
-   ⚠️ Cada vez que cambies cualquier archivo de la app, SUBE LA VERSIÓN
-   (v1 → v2…). Así el navegador detecta el cambio, descarga la nueva
-   versión y la app muestra "Nueva versión disponible → Recargar".
-   ===================================================================== */
-const VERSION = 'v13';
-const CACHE = 'subredes-asir-' + VERSION;
-
+// sw.js — Service worker: guarda la app en caché para que funcione sin conexión.
+// ⚠️ Cada vez que cambies cualquier archivo, SUBE LA VERSIÓN (v14 → v15…).
+const VERSION = 'v14';
+const CACHE = `subredes-asir-${VERSION}`; // mismo prefijo que antes: así se borran las cachés viejas
 const ARCHIVOS = [
   './',
   './index.html',
   './styles.css',
+  './engine.js',
   './calculo.js',
   './app.js',
   './manifest.webmanifest',
+  './icons/icono.svg',
   './icons/icono-48.png',
   './icons/icono-192.png',
   './icons/icono-512.png',
-  './icons/icono-apple-180.png'
+  './icons/icono-maskable-512.png',
+  './icons/icono-apple-180.png',
+  './fonts/ubuntu-latin-400-normal.woff2',
+  './fonts/ubuntu-latin-400-italic.woff2',
+  './fonts/ubuntu-latin-700-normal.woff2',
 ];
 
-// Instalación: descargar y guardar todos los archivos.
-// { cache: 'reload' } obliga a pedirlos al servidor: sin esto el navegador podría
-// reutilizar copias viejas (GitHub Pages deja guardar cada archivo 10 minutos).
-self.addEventListener('install', (evento) => {
-  evento.waitUntil(
-    caches.open(CACHE).then((cache) =>
-      cache.addAll(ARCHIVOS.map((url) => new Request(url, { cache: 'reload' })))
-    )
-  );
-  // No llamamos a skipWaiting() aquí: esperamos a que el usuario pulse "Recargar".
+self.addEventListener('install', (e) => {
+  // { cache: 'reload' }: pide los archivos al servidor, no copias viejas del navegador.
+  e.waitUntil(caches.open(CACHE)
+    .then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
-// El usuario ha pulsado "Recargar" en el aviso de nueva versión
-self.addEventListener('message', (evento) => {
-  if (evento.data && evento.data.tipo === 'SALTAR_ESPERA') self.skipWaiting();
+// Compatibilidad con la versión anterior, que pedía saltar la espera con un mensaje.
+self.addEventListener('message', (e) => {
+  if (e.data && e.data.tipo === 'SALTAR_ESPERA') self.skipWaiting();
 });
 
-// Activación: borrar cachés de versiones anteriores
-self.addEventListener('activate', (evento) => {
-  evento.waitUntil(
-    caches.keys()
-      .then((claves) => Promise.all(
-        claves.filter((c) => c.startsWith('subredes-asir-') && c !== CACHE).map((c) => caches.delete(c))
-      ))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((k) => Promise.all(k.filter((c) => c.startsWith('subredes-asir-') && c !== CACHE).map((c) => caches.delete(c))))
+    .then(() => self.clients.claim()));
 });
 
-// Peticiones: primero la caché (funciona sin conexión); si no está, a la red
-self.addEventListener('fetch', (evento) => {
-  const req = evento.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-
-  evento.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((enCache) => {
-      if (enCache) return enCache;
-      return fetch(req).catch(() => {
-        // Sin conexión y sin caché: si era una página, devolvemos la portada
-        if (req.mode === 'navigate') return caches.match('./index.html');
-        return Response.error();
-      });
-    })
-  );
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).catch(() =>
+    (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
 });

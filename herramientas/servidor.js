@@ -17,7 +17,8 @@ const TIPOS = {
   '.webmanifest': 'application/manifest+json',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
-  '.png': 'image/png'
+  '.png': 'image/png',
+  '.woff2': 'font/woff2'
 };
 
 http.createServer((req, res) => {
@@ -33,4 +34,4 @@ http.createServer((req, res) => {
     });
     res.end(datos);
   });
-}).listen(PUERTO, () => console.log('Calculadora de subredes en http://localhost:' + PUERTO));
+}).listen(PUERTO, () => console.log('Calculadora en http://localhost:' + PUERTO));

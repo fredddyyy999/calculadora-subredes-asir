@@ -4,147 +4,131 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Calculadora</title>
-  <meta name="apple-mobile-web-app-title" content="Calculadora">
   <meta name="application-name" content="Calculadora">
-  <meta name="description" content="Calculadora de subredes IPv4 con explicación paso a paso (ASIR · Planificación y Administración de Redes · Tema 9).">
-  <meta name="theme-color" content="#1e40af" id="meta-color">
-  <script>
-    // Aplica el tema (claro u oscuro) ANTES de pintar la página, para que no haya
-    // un destello blanco al abrirla en modo oscuro. La lógica completa está en app.js.
-    (function () {
-      var pref = 'auto';
-      try { pref = JSON.parse(localStorage.getItem('subredes-asir:tema')) || 'auto'; } catch (e) { /* sin acceso */ }
-      var oscuro = pref === 'oscuro' || (pref === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      document.documentElement.setAttribute('data-tema', oscuro ? 'oscuro' : 'claro');
-      if (oscuro) document.getElementById('meta-color').setAttribute('content', '#000000');
-    })();
-  </script>
+  <meta name="apple-mobile-web-app-title" content="Calculadora">
+  <meta name="description" content="Calculadora en modo programador con cálculo de subredes IPv4: escribe IP/prefijo y pulsa =. Funciona sin conexión.">
+  <meta name="theme-color" content="#ebebed">
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icono.svg" type="image/svg+xml">
   <link rel="icon" href="icons/icono-48.png" sizes="48x48" type="image/png">
-  <link rel="icon" href="icons/icono-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="icons/icono-apple-180.png">
+  <link rel="preload" href="fonts/ubuntu-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script src="calculo.js"></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
-  <!-- ============ Cabecera ============ -->
-  <header class="cabecera">
-    <div class="cabecera-titulo">
-      <img src="icons/icono-192.png" alt="" width="40" height="40">
-      <h1>Calculadora</h1>
-    </div>
-    <div class="cabecera-acciones">
-      <button id="btn-instalar" class="btn btn-secundario" hidden>⬇ Instalar app</button>
-      <button id="btn-tema" class="btn-tema" type="button" aria-label="Tema: automático" title="Tema: automático">🌓</button>
-    </div>
-  </header>
+  <div class="app">
+    <header class="headerbar">
+      <button id="undo" class="flat undo" disabled title="Deshacer (Ctrl+Z)">Deshacer</button>
+      <button id="mode-btn" class="flat title" aria-haspopup="menu">Programador<svg class="chev" viewBox="0 0 11 7" aria-hidden="true"><path d="M1 1l4.5 4.5L10 1" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      <button id="menu-btn" class="flat hamb" aria-haspopup="menu" aria-label="Menú principal">
+        <svg viewBox="0 0 14 12" width="14" height="12" aria-hidden="true"><path d="M0 0h14v2H0zm0 5h14v2H0zm0 5h14v2H0z" fill="currentColor"/></svg>
+      </button>
+      <span class="wsep" aria-hidden="true"></span>
+      <button id="win-min" class="flat wbtn wmin" aria-label="Minimizar" title="Minimizar"><svg viewBox="0 0 8 8" width="8" height="8" aria-hidden="true"><path d="M0 6.5h8" stroke="currentColor"/></svg></button>
+      <button id="win-max" class="flat wbtn wmax" aria-label="Maximizar" title="Pantalla completa"><svg viewBox="0 0 8 8" width="8" height="8" aria-hidden="true"><rect x=".5" y=".5" width="7" height="7" fill="none" stroke="currentColor"/></svg></button>
+      <button id="win-close" class="flat wbtn wclose" aria-label="Cerrar" title="Cerrar"><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><circle cx="9" cy="9" r="9" fill="#1f9ede"/><path d="M6 6l6 6m0-6l-6 6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </header>
 
-  <!-- Aviso de nueva versión (lo muestra app.js) -->
-  <div id="aviso-actualizacion" class="aviso-actualizacion" hidden>
-    <span>Nueva versión disponible</span>
-    <button id="btn-recargar" class="btn">Recargar</button>
-  </div>
-
-  <div class="layout">
-    <!-- ============ Vista principal: calcular ============ -->
-    <main id="vista-calcular" class="vista">
-      <form id="formulario" class="tarjeta formulario" novalidate>
-        <label for="entrada" class="etiqueta">Dirección IP con prefijo <span class="ayuda">(clases A, B y C)</span></label>
-        <div class="fila-entrada">
-          <input id="entrada" type="text" inputmode="url" autocomplete="off" autocapitalize="off"
-                 spellcheck="false" placeholder="192.168.12.144/27" aria-describedby="error">
-          <button type="submit" class="btn">Calcular</button>
-        </div>
-        <p id="error" class="error" role="alert" hidden></p>
-
-        <div class="opciones">
-          <label class="interruptor">
-            <input type="checkbox" id="modo-examen">
-            <span>Modo examen</span>
-          </label>
-          <span class="ayuda">Oculta la solución hasta que pulses «Ver solución».</span>
-        </div>
-
-        <details class="ejemplos">
-          <summary>Ejemplos de los ejercicios resueltos</summary>
-          <div id="lista-ejemplos" class="chips"></div>
-        </details>
-      </form>
-
-      <!-- Modo examen: solución oculta -->
-      <section id="examen" class="tarjeta examen" hidden>
-        <h2>✍️ Resuélvelo en papel</h2>
-        <p>Calcula para <strong id="examen-ip"></strong>: clase, bits de red/subred/host, máscara, dirección de subred, puerta de enlace, difusión, nº de subredes y hosts.</p>
-        <button id="btn-ver-solucion" class="btn">Ver solución</button>
+    <main class="calc">
+      <section class="display" aria-label="Pantalla">
+        <ol id="history" class="history" aria-label="Historial"></ol>
+        <input id="entry" class="entry" type="text" inputmode="none" autocomplete="off" spellcheck="false" aria-label="Expresión">
       </section>
 
-      <div id="resultados" hidden>
-        <!-- Tarjeta resumen -->
-        <section class="tarjeta" aria-labelledby="t-resumen">
-          <div class="tarjeta-cabecera">
-            <h2 id="t-resumen">Resumen</h2>
-            <button id="btn-copiar" class="btn btn-pequeno btn-secundario">📋 Copiar resultados</button>
-          </div>
-          <div id="avisos"></div>
-          <div id="resumen"></div>
-        </section>
-
-        <!-- Tabla de subredes (justo debajo de "Bits", lo más consultado) -->
-        <section class="tarjeta" id="tarjeta-tabla" aria-labelledby="t-tabla">
-          <h2 id="t-tabla">Tabla de subredes</h2>
-          <div id="tabla"></div>
-        </section>
-
-        <!-- Tu subred: columnas de la ficha de rangos IP, en el mismo orden -->
-        <section class="tarjeta" id="tarjeta-ficha" aria-labelledby="t-ficha">
-          <div class="tarjeta-cabecera">
-            <h2 id="t-ficha">Tu subred</h2>
-            <button id="btn-copiar-ficha" class="btn btn-pequeno btn-secundario" title="Copia los valores para pegarlos en una fila de Word o Excel">📋 Copiar fila</button>
-          </div>
-          <div id="ficha"></div>
-        </section>
-
-        <!-- Desarrollo en binario (en móvil se oculta: ya está en la explicación) -->
-        <section class="tarjeta" id="tarjeta-binario" aria-labelledby="t-binario">
-          <h2 id="t-binario">Desarrollo en binario</h2>
-          <div id="binario"></div>
-        </section>
-
-        <!-- Explicación paso a paso -->
-        <section class="tarjeta" aria-labelledby="t-explicacion">
-          <div class="tarjeta-cabecera">
-            <h2 id="t-explicacion">¿Cómo se ha calculado?</h2>
-            <button id="btn-desplegar" class="btn btn-pequeno btn-secundario">Abrir todos</button>
-          </div>
-          <div id="explicacion"></div>
-        </section>
+      <div class="infobar">
+        <div class="select-wrap">
+          <select id="base" aria-label="Base numérica">
+            <option value="2">Binario</option>
+            <option value="8">Octal</option>
+            <option value="10">Decimal</option>
+            <option value="16">Hexadecimal</option>
+          </select>
+        </div>
+        <div id="status" class="status" aria-live="polite"></div>
       </div>
-    </main>
 
-    <!-- ============ Historial ============ -->
-    <aside id="vista-historial" class="vista historial" aria-labelledby="t-historial">
-      <div class="tarjeta">
-        <h2 id="t-historial">Historial</h2>
-        <input id="buscar" type="search" placeholder="Buscar por IP…" aria-label="Buscar en el historial">
-        <ul id="lista-historial" class="lista-historial"></ul>
-        <p id="historial-vacio" class="ayuda">Aún no hay cálculos. Cada cálculo se guarda aquí automáticamente.</p>
-        <div class="acciones-historial">
-          <button id="btn-exportar-md" class="btn btn-pequeno btn-secundario">Exportar apuntes (.md)</button>
-          <button id="btn-exportar-json" class="btn btn-pequeno btn-secundario">Exportar JSON</button>
-          <button id="btn-borrar-todo" class="btn btn-pequeno btn-peligro">Borrar todo</button>
+      <div id="bits" class="bits" aria-label="Bits del valor actual (pulsa para invertir)"></div>
+
+      <div class="keypads">
+        <div class="pad pad-left">
+          <div class="digits">
+            <button class="key backspace" data-act="back" aria-label="Borrar" title="Borrar (mantén pulsado o Esc para limpiar todo)">
+              <svg viewBox="0 0 18 12" width="18" height="12" aria-hidden="true"><path d="M5.5 0H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5.5L0 6z" fill="#fff"/><path d="M8.6 3.6l4.8 4.8m0-4.8l-4.8 4.8" stroke="#f04a50" stroke-width="1.9" stroke-linecap="round"/></svg>
+            </button>
+            <button class="key w3" data-ins="(">(</button>
+            <button class="key w3" data-ins=")">)</button>
+            <button class="key digit" data-digit="C">C</button>
+            <button class="key digit" data-digit="D">D</button>
+            <button class="key digit" data-digit="E">E</button>
+            <button class="key digit" data-digit="F">F</button>
+            <button class="key digit" data-digit="8">8</button>
+            <button class="key digit" data-digit="9">9</button>
+            <button class="key digit" data-digit="A">A</button>
+            <button class="key digit" data-digit="B">B</button>
+            <button class="key digit" data-digit="4">4</button>
+            <button class="key digit" data-digit="5">5</button>
+            <button class="key digit" data-digit="6">6</button>
+            <button class="key digit" data-digit="7">7</button>
+            <button class="key digit" data-digit="0">0</button>
+            <button class="key digit" data-digit="1">1</button>
+            <button class="key digit" data-digit="2">2</button>
+            <button class="key digit" data-digit="3">3</button>
+          </div>
+          <div class="ops">
+            <button class="key" data-ins=" mod " title="Módulo">mod</button>
+            <button class="key" data-ins="π" title="Pi">π</button>
+            <button class="key op" data-ins="÷" title="Dividir">÷</button>
+            <button class="key" data-ins="√" title="Raíz cuadrada">√</button>
+            <button class="key op" data-ins="×" title="Multiplicar">×</button>
+            <button class="key" data-ins="," title="Separador decimal">,</button>
+            <button class="key op" data-ins="−" title="Restar">−</button>
+            <button class="key equals" data-act="eval" title="Calcular (Intro)">=</button>
+            <button class="key op" data-ins="+" title="Sumar">+</button>
+          </div>
+        </div>
+
+        <div class="pad pad-right">
+          <button class="key toggle" data-act="sub" aria-pressed="false" title="Subíndice: introduce la base de un número (p. ej. 1F₁₆)">↓n</button>
+          <button class="key toggle" data-act="sup" aria-pressed="false" title="Superíndice: introduce un exponente">↑n</button>
+          <button class="key menu dd" data-menu="shl" aria-haspopup="menu" title="Desplazar a la izquierda"><span class="lbl">&lt;&lt;</span><svg class="chev" viewBox="0 0 11 7" aria-hidden="true"><path d="M1 1l4.5 4.5L10 1" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          <button class="key menu dd" data-menu="shr" aria-haspopup="menu" title="Desplazar a la derecha"><span class="lbl">&gt;&gt;</span><svg class="chev" viewBox="0 0 11 7" aria-hidden="true"><path d="M1 1l4.5 4.5L10 1" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          <button class="key" data-ins=" ⊻ " title="O exclusivo bit a bit">XOR</button>
+
+          <button class="key" data-ins="ones(" title="Complemento a uno">ones</button>
+          <button class="key" data-ins="twos(" title="Complemento a dos">twos</button>
+          <button class="key" data-ins="¬" title="NO bit a bit">NOT</button>
+          <button class="key" data-ins=" ∧ " title="Y bit a bit">AND</button>
+          <button class="key" data-ins=" ∨ " title="O bit a bit">OR</button>
+
+          <button class="key" data-ins="^" title="Potencia"><i>x</i><sup><i>y</i></sup></button>
+          <button class="key" data-ins="⁻¹" title="Inverso"><i>x</i><sup>−1</sup></button>
+          <button class="key" data-ins="int(" title="Parte entera">int</button>
+          <button class="key" data-ins="log₂(" title="Logaritmo en base 2">log<sub>2</sub></button>
+          <button class="key" data-ins="log(" title="Logaritmo en base 10">log</button>
+
+          <button class="key" data-ins="!" title="Factorial"><i>x</i>!</button>
+          <button class="key" data-ins="|" title="Valor absoluto">|<i>x</i>|</button>
+          <button class="key" data-ins="frac(" title="Parte fraccionaria">frac</button>
+          <button class="key span2 menu" data-menu="char" aria-haspopup="dialog" title="Insertar código de carácter">á</button>
+
+          <button class="key span2 menu dd" data-menu="vars" aria-haspopup="dialog" title="Variables"><span class="lbl">x</span><svg class="chev" viewBox="0 0 11 7" aria-hidden="true"><path d="M1 1l4.5 4.5L10 1" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          <button class="key" data-act="factor" title="Factorizar">fact</button>
+          <button class="key span2 menu dd" data-menu="word" aria-haspopup="menu" title="Tamaño de palabra"><span class="lbl" id="word-label">64-bit</span><svg class="chev" viewBox="0 0 11 7" aria-hidden="true"><path d="M1 1l4.5 4.5L10 1" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         </div>
       </div>
-    </aside>
+    </main>
   </div>
 
-  <!-- ============ Navegación móvil ============ -->
-  <nav class="nav-movil" aria-label="Secciones">
-    <button data-vista="calcular" class="activo"><img src="icons/icono-48.png" alt="" width="24" height="24"><span>Calcular</span></button>
-    <button data-vista="historial">🕘<span>Historial</span></button>
-  </nav>
+  <!-- Popovers -->
+  <div id="popover" class="popover" hidden></div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script src="calculo.js"></script>
-  <script src="app.js"></script>
+  <dialog id="dialog" class="dialog">
+    <form method="dialog">
+      <div id="dialog-body"></div>
+      <div class="dialog-actions"><button class="key suggested" value="ok">Cerrar</button></div>
+    </form>
+  </dialog>
 </body>
 </html>
