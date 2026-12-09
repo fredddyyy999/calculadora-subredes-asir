@@ -136,22 +136,6 @@
     </aside>
   </div>
 
-  <!-- ============ Pie: fórmulas ============ -->
-  <footer class="pie">
-    <h2>Fórmulas usadas</h2>
-    <ul>
-      <li><b class="c-red">Bits de red</b> = los de la clase (A = 8, B = 16, C = 24)</li>
-      <li><b class="c-sub">Bits de subred</b> = prefijo − bits de red</li>
-      <li><b class="c-host">Bits de host</b> = 32 − prefijo</li>
-      <li>Subred = IP <b>AND</b> máscara</li>
-      <li>Difusión = subred <b>OR</b> (NOT máscara)</li>
-      <li>Nº subredes = 2<sup>bits subred</sup> · Hosts = 2<sup>bits host</sup> − 2</li>
-      <li>Puerta de enlace = subred + 1 · Rango = subred + 1 → difusión − 1</li>
-      <li>Salto = 256 − octeto interesante de la máscara</li>
-    </ul>
-    <p class="ayuda">Funciona sin conexión una vez instalada. Para instalarla, la página debe abrirse por HTTPS (por ejemplo, GitHub Pages) o desde localhost.</p>
-  </footer>
-
   <!-- ============ Navegación móvil ============ -->
   <nav class="nav-movil" aria-label="Secciones">
     <button data-vista="calcular" class="activo">🧮<span>Calcular</span></button>

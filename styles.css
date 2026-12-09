@@ -25,7 +25,6 @@
   --superficie-2: #f1f5f9; /* cabeceras de tabla, código */
   --texto: #1f2937;
   --texto-suave: #6b7280;
-  --texto-pie: #374151;
   --borde: #e5e7eb;
   --borde-fuerte: #cbd5e1;
   --punto: #94a3b8;
@@ -78,7 +77,6 @@
   --superficie-2: #171717;
   --texto: #e5e7eb;
   --texto-suave: #9ca3af;
-  --texto-pie: #a1a1aa;
   --borde: #262626;
   --borde-fuerte: #404040;
   --punto: #525252;
@@ -399,10 +397,9 @@ table.datos-tabla { border-collapse: collapse; width: 100%; font-size: .88rem; }
 .datos-tabla.ficha td { font-weight: 700; white-space: normal; }
 .datos-tabla.ficha td small { display: block; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 400; font-size: .75rem; color: var(--texto-suave); }
 
-/* Móvil y tablet: interfaz más limpia. Las fórmulas y el binario ya
-   están dentro de la explicación paso a paso; en PC se siguen viendo. */
+/* Móvil y tablet: interfaz más limpia. El binario ya está dentro de la
+   explicación paso a paso; en PC se sigue viendo. */
 @media (max-width: 1023px) {
-  .pie { display: none; }
   #tarjeta-binario { display: none; }
 }
 
@@ -428,13 +425,6 @@ table.datos-tabla { border-collapse: collapse; width: 100%; font-size: .88rem; }
 }
 .btn-borrar-item:hover { color: var(--peligro); background: var(--peligro-suave); }
 .acciones-historial { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-
-/* ---------- Pie ---------- */
-.pie {
-  max-width: 1240px; margin: 0 auto; padding: 8px 16px 24px; color: var(--texto-pie); font-size: .88rem;
-}
-.pie h2 { font-size: .95rem; margin-bottom: 6px; }
-.pie ul { margin: 0 0 8px; padding-left: 18px; columns: 2 260px; }
 
 /* ---------- Navegación móvil ---------- */
 .nav-movil {
