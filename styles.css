@@ -150,7 +150,6 @@ code { background: var(--superficie-2); padding: 0 .3em; border-radius: 4px; fon
 .cabecera-titulo { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .cabecera-titulo img { border-radius: 10px; flex-shrink: 0; }
 .cabecera h1 { font-size: 1.15rem; }
-.cabecera p { margin: 0; font-size: .78rem; opacity: .85; }
 .cabecera-acciones { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .cabecera .btn-secundario { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); }
 .btn-tema {
@@ -454,7 +453,6 @@ table.datos-tabla { border-collapse: collapse; width: 100%; font-size: .88rem; }
 @media (max-width: 420px) {
   .tarjeta { padding: 12px; }
   .cabecera { padding: 12px; }
-  .cabecera p { display: none; }
   .barra span { font-size: 0; height: 18px; }
   .barra span.fin-octeto { margin-right: 3px; }
   .bin { font-size: .72rem; padding: 8px; }
