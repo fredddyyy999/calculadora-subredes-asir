@@ -185,29 +185,22 @@
     $('#avisos').innerHTML = r.avisos.map(function (a) { return '<div class="aviso">⚠️ ' + escaparHtml(a) + '</div>'; }).join('');
   }
 
-  function pintarSubredIP(r) {
-    $('#t-subred').textContent = r.bitsSubred > 0 ? 'Subred a la que pertenece la IP' : 'Red a la que pertenece la IP';
-    var h = '<dl class="datos">';
-    if (r.bitsSubred > 0) h += dato('Nº de subred', '#' + S.formatearNumero(r.indiceSubred), 'de ' + S.formatearNumero(r.numSubredes) + ' (#0 a #' + S.formatearNumero(r.numSubredes - 1) + ')');
-    h += dato(r.bitsSubred > 0 ? 'Dirección de subred' : 'Dirección de red', ip(r.subred), '', 'destacado');
-    h += dato('Puerta de enlace', r.gateway !== null ? ip(r.gateway) : '—', 'Primera IP útil');
-    h += dato('Primera IP útil', r.primera !== null ? ip(r.primera) : '—');
-    h += dato('Última IP útil', r.ultima !== null ? ip(r.ultima) : '—');
-    h += dato('Difusión (broadcast)', ip(r.broadcast), '', 'destacado');
-    h += dato('Siguiente dirección de red', ip(r.siguienteRed),
-      'Difusión + 1' + (r.siguienteFueraDeClase ? ' · ya es otra red de clase ' + r.clase.letra : ''));
-    h += dato('Nº equipos disponibles', S.formatearNumero(r.hostsPorSubred), '2' + S.superindice(r.bitsHost) + ' − 2');
-    h += dato('La IP introducida es…', escaparHtml(r.tipoIP.texto), '', 'ancho destacado');
-    h += '</dl>';
-    $('#subred-ip').innerHTML = h;
-  }
-
-  /** Fila con las mismas columnas y en el mismo orden que la ficha de rangos IP. */
+  /**
+   * Tarjeta «Tu subred»: las columnas de la ficha de rangos IP, en su orden,
+   * con notas pequeñas (nº de subred, puerta de enlace…) que no se copian.
+   */
   function pintarFicha(r) {
-    var fila = S.filaFicha(r);
+    var hayHosts = r.bitsHost >= 2;
+    var notas = {
+      'Dir. red': r.bitsSubred > 0 ? 'subred #' + S.formatearNumero(r.indiceSubred) + ' de ' + S.formatearNumero(r.numSubredes) : '',
+      '1ª IP válida': hayHosts ? 'puerta de enlace' : '',
+      'Siguiente dirección red': r.siguienteFueraDeClase ? 'ya es otra red de clase ' + r.clase.letra : 'difusión + 1',
+      'Nº equipos disponibles': '2' + S.superindice(r.bitsHost) + ' − 2'
+    };
     var h = '<div class="tabla-scroll"><table class="datos-tabla ficha"><tbody>' +
-      fila.map(function (c) {
-        return '<tr><th scope="row">' + escaparHtml(c[0]) + '</th><td>' + escaparHtml(c[1]) + '</td></tr>';
+      S.filaFicha(r).map(function (c) {
+        var nota = notas[c[0]] ? '<small>' + escaparHtml(notas[c[0]]) + '</small>' : '';
+        return '<tr><th scope="row">' + escaparHtml(c[0]) + '</th><td>' + escaparHtml(c[1]) + nota + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     $('#ficha').innerHTML = h;
   }
@@ -301,7 +294,6 @@
 
     pintarResumen(r);
     pintarFicha(r);
-    pintarSubredIP(r);
     pintarBinario(r);
     pintarExplicacion(r, pasos);
     pintarTabla(r);
